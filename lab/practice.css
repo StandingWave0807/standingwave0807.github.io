@@ -1,0 +1,104 @@
+/* 大屏三栏，窄屏每次只铺开正在用的那一栏。 */
+body.pf-lab{height:100vh;height:100dvh;overflow:hidden;font-family:var(--serif)}
+.pf-lab [hidden],.pf-lab .pf-switch,.pf-lab .pf-options{display:none}
+.pf-lab>header{gap:14px;flex-wrap:nowrap;padding:10px 26px;border:0;min-width:0}
+.pf-lab>header .chtag{margin-left:12px;flex:none}
+.pf-lab>header h1{font:600 19px/1.5 var(--serif);min-width:0;order:0;flex:0 1 auto;letter-spacing:0}
+.pf-lab>header a:has(#btnHome){display:none}
+.pf-lab>header #passcount{font-size:13px;color:var(--ink);flex:none;white-space:nowrap}
+.pf-lab>header button{padding:4px 6px;flex:none}
+.pf-lab>header #btnTheme{order:4}
+.pf-lab>header #hdr-clock{order:3}
+.pf-lab .banner{font:13px/1.6 var(--sans);padding:6px 26px;color:var(--dim);background:var(--code);border:0}
+.pf-lab button{border:0;border-radius:5px;background:transparent;color:var(--ink);font-weight:500;min-height:34px}
+.pf-lab button:hover{background:var(--hover)}
+.pf-lab button.pri{background:var(--ink);color:var(--bg);padding-inline:18px}
+.pf-lab button.mini{border:0;color:var(--ink)}
+.pf-lab .main{grid-template-columns:clamp(234px,19vw,308px) minmax(0,1fr) minmax(370px,1fr);min-height:0;border-top:1px solid var(--soft)}
+body.pf-lab.bookmode .main{grid-template-columns:clamp(234px,19vw,308px) minmax(0,1fr)}
+.pf-index,.pf-lab .mid,.pf-lab .right{min-width:0;min-height:0;border:0}
+.pf-index{display:flex;flex-direction:column;overflow:hidden;font:14px/1.6 var(--sans)}
+.pf-bookhead,.pf-search{display:flex;align-items:center;margin:20px 20px 0 24px;gap:8px;justify-content:space-between}
+.pf-bookhead strong{font:600 19px var(--serif)}
+.pf-bookhead a,.pf-options a{font-size:13px;text-decoration:none;color:var(--ink)}
+.pf-search{margin-top:12px;border-bottom:1px solid var(--soft)}
+.pf-search:focus-within{border-color:var(--ink)}
+.pf-search input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:inherit;font:14px/40px var(--sans);padding:0}
+.pf-search input::placeholder{color:var(--dim)}
+.pf-search button{padding:0 2px;font-size:13px}
+.pf-empty{margin:20px 24px;color:var(--dim)}
+.pf-index #side{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;border:0;padding:8px 0 32px}
+.pf-index #side .grp{font:13px/1.65 var(--sans);margin:22px 18px 6px 24px;color:var(--ink)}
+.pf-index #side .grp b{font-weight:600;display:block;margin-left:0;font-size:15px}
+.pf-index #side .it:not([hidden]){display:flex;align-items:center;gap:8px;border:0;padding:8px 15px 8px 24px;line-height:1.6;font-size:14px}
+.pf-index #side .it.on{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:600}
+.pf-index #side .it .nm{white-space:normal;overflow-wrap:anywhere}
+.pf-index #side .it .bx{border:0;width:11px;height:14px;flex:none;background:none;color:transparent}
+.pf-index #side .it.done .bx{background:none;color:var(--ok);font-size:13px}
+.pf-index #side .it.book .bx{color:var(--ink);font-size:16px}
+.pf-index #side .it.on:not(.done,.book) .bx:before{content:"›";color:var(--ink);font:20px var(--serif)}
+.pf-index #side .it .st{font-size:10px;color:var(--dim)}
+.pf-lab .mid{border-inline:1px solid var(--soft);overflow:hidden}
+.pf-lab #tabs{padding:0 clamp(18px,2.2vw,38px);gap:25px;border:0}
+.pf-lab #tabs [data-t]{padding:0;line-height:46px;font:14px/46px var(--sans);border:0}
+.pf-lab #tabs [data-t].on{color:var(--ink);text-decoration:underline;text-underline-offset:9px;text-decoration-thickness:2px}
+.pf-lab #pane{min-width:0;overscroll-behavior:contain;padding:21px clamp(18px,2.2vw,38px) 76px;font:16px/1.9 var(--serif);overflow-wrap:anywhere}
+body.pf-lab.bookmode #pane{padding:36px max(28px,calc((100% - 800px)/2)) 85px;font-size:17px}
+.pf-lab #pane h2.pt{font:600 clamp(25px,2.2vw,36px)/1.4 var(--serif);margin:5px 0 20px;padding:0;border:0}
+.pf-lab #pane .badges{gap:10px 17px;margin-bottom:12px}
+.pf-lab #pane .badge{font:12px/1.6 var(--sans);color:var(--dim);border:none;padding:0}
+.pf-lab #pane .badge:first-child{color:var(--ink);font-family:var(--digits)}
+.pf-lab #pane :is(img,video){max-width:100%;height:auto}
+.pf-lab #pane :is(table,pre){display:block;overflow:auto;max-width:100%}
+.pf-lab #pane :is(.lockbox,.kp){border:0;padding:12px 0}
+.pf-lab #pane .kp>h3{border:0;background:none;padding:0;color:var(--ink)}
+.pf-lab #pane .kp>.bd{padding-inline:0}
+.pf-lab .right{background:var(--code)}
+.pf-lab .edbar,.pf-lab .actbar{border:0;padding:8px 16px;gap:10px}
+.pf-lab .edbar .fn{color:var(--ink);font-size:14px}
+.pf-lab .edbar .saved{font:12px/1.5 var(--sans)}
+.pf-lab .edwrap{min-height:120px}
+.pf-lab .edarea,.pf-lab .gut,.pf-lab .edhl,.pf-lab textarea.ed{font-family:var(--digits);font-variant-ligatures:none}
+.pf-lab .gut{border:0;color:var(--dim)}
+.pf-lab .actbar .hint{line-height:1.5}
+.pf-lab .actbar button{flex:none;padding-inline:10px;min-height:40px}
+.pf-lab .result{border-top:1px solid var(--soft);background:var(--bg);overflow:auto}
+.pf-lab .modal{border:0;border-radius:12px}
+.pf-lab .modal input{border:0;border-bottom:1px solid var(--line)}
+.pf-lab .modal .det button{background:var(--code);overflow-wrap:anywhere}
+@media(max-width:1350px){.pf-lab>header #hdr-clock{display:none}.pf-lab>header .pf-brand span{display:none}.pf-lab>header .chtag{margin-left:0}}
+@media(max-width:1000px){
+  .pf-lab>header{padding:5px 18px;gap:10px}
+  .pf-lab>header h1{font-size:17px}
+  .pf-lab>header .pf-brand svg{width:31px}
+  .pf-lab .banner{padding:5px 18px;max-height:76px;overflow:auto;font-size:12px}
+  body.pf-lab.pf-ready .main{display:flex;min-height:0;flex:1;overflow:hidden}
+  .pf-lab.pf-ready .main>:is(.pf-index,.mid,.right,.pf-options){flex:1;width:100%;min-height:0;display:none;border:0}
+  .pf-lab.pf-ready[data-pane=index] .main>.pf-index,
+  .pf-lab.pf-ready[data-pane=read] .main>.mid,
+  .pf-lab.pf-ready[data-pane=write]:not(.bookmode) .main>.right,
+  .pf-lab.pf-ready[data-pane=write].bookmode .main>.mid{display:flex}
+  .pf-lab.pf-ready[data-pane=options] .main>.pf-options{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:18px 24px;overflow:auto}
+  .pf-lab .pf-options p{margin:0 0 12px;font:600 23px var(--serif)}
+  .pf-lab .pf-options :is(a,button){text-align:left;min-height:46px;padding:7px 0;font:16px/2 var(--sans)}
+  .pf-lab.pf-ready .pf-switch{display:flex;gap:6px;padding:0 12px;flex:none}
+  .pf-lab .pf-switch button{flex:1;min-height:43px;padding:4px 0;color:var(--dim)}
+  .pf-lab .pf-switch [aria-pressed=true]{color:var(--ink);font-weight:650}
+  .pf-lab.bookmode .pf-switch [data-pane=write]{display:none}
+  .pf-search input{font-size:16px}
+  .pf-index #side .it:not([hidden]){min-height:44px}
+  .pf-lab #tabs{justify-content:space-around;padding:0 18px}
+  body.pf-lab #pane,body.pf-lab.bookmode #pane{padding:14px 20px max(44px,env(safe-area-inset-bottom));font-size:16px}
+  .pf-lab .actbar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .pf-lab .edhl,.pf-lab textarea.ed,.pf-lab .gut{font-size:16px}
+  .pf-lab .result{max-height:40%}
+}
+@media(max-width:570px){
+  .pf-lab>header .chtag,.pf-lab .actbar .hint{display:none}
+  .pf-lab>header #passcount{font-size:11px}
+  .pf-lab .actbar button{flex:1;min-height:44px}
+  .pf-lab .edbar{gap:6px;padding-inline:12px}
+  .pf-lab .edbar .fn{font-size:13px}
+  .pf-lab .edbar button.mini{font-size:12px}
+  .pf-lab .edbar .saved{font-size:11px}
+}

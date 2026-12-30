@@ -1,0 +1,131 @@
+/* 电脑工作台。输入区用浅底，导航和信息区沿用主站的纸面。 */
+body.editmode{font:14px/1.7 var(--sans)}
+body.editmode>header{padding:10px clamp(18px,2.3vw,36px);gap:6px 16px;align-items:center;border:0}
+.editmode>header h1{font:600 22px/1.4 var(--serif);margin:0;flex:0 1 auto;order:0}
+.editmode>header .chtag{display:none}
+.editmode>header #hdr-clock{margin-left:4px;font-size:12px}
+.editmode>header .passcount{font-size:13px;max-width:20vw;text-overflow:ellipsis;overflow:hidden}
+.editmode>header #btnTheme{order:4}
+.editmode>header #ed-where{max-width:15em}
+body.editmode .main{border-top:1px solid var(--soft)}
+.editmode .main>:is(#bg-lock,#ed-lock,#cl-lock){flex:1;min-width:0;overflow:auto}
+.editmode .lockcard{max-width:38rem;border:0;padding:32px 24px;margin:clamp(24px,7vh,100px) auto 0;font-size:15px;color:var(--dim);overflow-wrap:anywhere}
+.editmode .lockcard h3{color:var(--fg);font:600 clamp(26px,3.5vw,40px)/1.4 var(--serif)}
+.editmode .lockcard .note{font-size:14px}
+.editmode .lockcard .bad{color:var(--bad)}
+.editmode button{background:transparent;color:var(--ink);border:0;font-weight:500;padding:6px 10px;font-size:14px}
+.editmode button:hover{background:var(--hover)}
+.editmode button.mini{padding:4px 8px;border:0;min-height:32px;font-size:13px;font-weight:500}
+.editmode>header button.mini{background:none;padding:0;font-size:14px;color:var(--ink)}
+.editmode>header button.mini:hover{text-decoration:underline;text-underline-offset:5px}
+.editmode button.pri{background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:5px;font-weight:600;min-height:40px}
+.editmode .ed-side{border:0;padding:12px clamp(16px,1.6vw,26px) 60px;background:var(--code);min-width:0}
+.editmode .ed-wrap,.editmode .bg-wrap{grid-template-columns:clamp(306px,24vw,360px) minmax(0,1fr)}
+body.ed-focus .ed-wrap{grid-template-columns:1fr}
+.editmode .ed-side :is(.grp,.grp-row){margin:24px 0 9px;padding:0;border:0;font:600 18px/1.6 var(--serif);color:var(--fg)}
+.editmode .ed-side .grp:first-child{margin-top:6px}
+.editmode .ed-side .grp b{font:13px var(--sans);color:var(--dim);margin-left:10px}
+.editmode .ed-side label{font-size:13px;font-weight:500;letter-spacing:0;margin-top:14px}
+.editmode .ed-side :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select),
+.editmode .bg-mid :is(input[type=search],select),.editmode #cl-q{
+  font:14px/1.55 var(--sans);border:0;border-bottom:1px solid var(--line);
+  padding:7px 8px;min-width:0;min-height:37px;color:var(--fg);background:var(--bg);border-radius:2px
+}
+.editmode .ed-side input[readonly]{color:var(--dim)}
+.editmode .ed-side :is(input,textarea,select):focus,.editmode .bg-mid :is(input,select):focus,.editmode #cl-q:focus{
+  outline:1px solid var(--ink);outline-offset:1px
+}
+.editmode .ed-side :is(input,textarea).bad{border-bottom-color:var(--bad)}
+.editmode .chips{gap:6px}
+.editmode .chips .chip{font:13px/1.6 var(--sans);background:transparent;color:var(--dim);border:0;border-radius:3px;padding:5px 8px;min-height:32px}
+.editmode .chips .chip.on,.editmode .bg-crow button.on{color:var(--ink);background:color-mix(in srgb,var(--ink) 11%,transparent);font-weight:650}
+.editmode #e-cats .chip{border-left:4px solid var(--soft)}
+.editmode #e-cats .chip.on{color:var(--fg)}
+.editmode .ed-mid,.editmode .bg-mid{padding:18px clamp(18px,2.4vw,44px) 32px}
+.editmode .ed-mid{gap:12px}
+.editmode .ed-body,.editmode .ed-preview,.editmode .ed-grid,.editmode .ed-hist{border:0}
+.editmode .ed-body:focus-within{outline:0;box-shadow:inset 0 2px var(--ink)}
+.editmode .ed-tools{gap:4px}
+.editmode .ed-tools button{color:var(--ink);padding:0;border:0;font-family:var(--digits);font-size:13px;background:transparent}
+.editmode .ed-tools button:hover{background:var(--hover)}
+.editmode .ed-vsplit{background:transparent}
+.editmode .ed-vsplit:after{width:2px;background:var(--dim)}
+.editmode .ed-preview{font:16px/1.95 var(--serif);padding:12px 22px;overflow-wrap:anywhere}
+.editmode .ed-preview img{max-width:100%}
+.editmode .ed-daterow button,.editmode .bg-tools button{font-size:13px;padding:5px 6px;border:0}
+.editmode .ed-hint,.editmode .ed-stat{font-size:12px;font-weight:500}
+.editmode :is(.bg-crow,.bg-rrow){border:0;padding:3px 0;min-width:0}
+.editmode .bg-crow input{border:0!important}
+.editmode .bg-crow button,.editmode .bg-rrow button{border:0;padding:0 5px;min-height:29px}
+.editmode .bg-month{align-items:center;gap:10px}
+.editmode #bg-mon{background:none;color:var(--fg);font:600 22px var(--serif);padding:4px 0;border:0}
+.editmode :is(#bg-prev,#bg-next,#cl-prev,#cl-next){font:23px/1.5 var(--serif);min-width:34px;padding:0}
+.editmode .bg-linkbtn{border:0;text-align:left;background:none;padding:8px 0}
+.editmode .bg-tiles{gap:20px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:12px 0 22px}
+.editmode .bg-tile,.editmode .bg-tile.key{border:0;background:none;color:var(--fg);padding:0}
+.editmode .bg-tile .k,.editmode .bg-tile .s{font:13px/1.6 var(--sans);color:var(--dim);opacity:1}
+.editmode .bg-tile .v{font:600 clamp(20px,1.9vw,31px)/1.6 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.editmode .bg-tile.key .v{color:var(--ink)}
+.editmode .bg-tile.bad .v{color:var(--bad)}
+.editmode .bg-tile.ok .v{color:var(--ok)}
+.editmode .bg-sec{margin-top:35px}
+.editmode .bg-sech,.editmode .cl-bar{border:0;gap:8px}
+.editmode .bg-sech h2,.editmode .cl-bar h2{font:600 23px/1.45 var(--serif)}
+.editmode .bg-table :is(th,td){padding:9px 8px;border-color:var(--soft)}
+.editmode .bg-table th{font-size:13px;font-weight:500}
+.editmode .bg-table tfoot td{border-top-width:1px}
+.editmode .bg-table input.al{background:var(--code);border:0;color:var(--fg)}
+.editmode .bg-bar{height:7px;background:var(--soft);border:0;border-radius:5px}
+.editmode .bg-bar i:not(.warn,.over){background:var(--ink)}
+.editmode .bg-bar i{border-radius:inherit}
+.editmode .bg-bar b{border-left-width:1px}
+.editmode .bg-trend{border:0}
+.editmode .cl-bar{padding:14px 22px 16px}
+.editmode .cl-view{padding-inline:16px}
+.editmode .cl-wd{color:var(--dim);font-weight:500;font-size:13px;border-bottom:1px solid var(--soft)}
+.editmode .cl-day{border-right:0;border-bottom:1px solid var(--soft);padding:6px}
+.editmode .cl-day:hover{background:var(--hover)}
+.editmode .cl-lday{padding:14px 0}
+.editmode .cl-lday.today .d:after{background:none;color:var(--ink)}
+.editmode .cl-lday .ev{font-size:15px}
+.editmode .pf-jumps{display:none}
+@media(max-width:1150px){
+  .editmode>header #hdr-clock{display:none}
+  .editmode>header .pf-brand span{display:none}
+  .editmode>header #ed-where{max-width:11em}
+}
+@media(max-width:900px){
+  body.editmode{display:block;overflow:auto;height:auto;min-height:100%}
+  body.editmode>header{gap:2px 14px;padding:8px 16px}
+  .editmode>header h1{font-size:20px}
+  .editmode>header #ed-where{display:none}
+  .editmode>header .passcount{max-width:38vw}
+  .editmode .ed-wrap{grid-template-columns:minmax(0,1fr)}
+  .editmode .bg-wrap{display:flex;flex-direction:column-reverse}
+  .editmode .bg-mid,.editmode .cl-mid{overflow:visible;padding:14px 16px 36px}
+  .editmode .cl-view{padding:0;max-width:100%;overflow:auto}
+  .editmode .cl-bar{padding:10px 0;gap:6px}
+  .editmode .cl-bar h2{font-size:19px;margin:0}
+  .editmode .cl-day{padding:3px}
+  .editmode .ed-mid{padding:14px 16px}
+  .editmode .ed-side{padding:20px 16px 54px}
+  .editmode .ed-side :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select),.editmode #cl-q,.editmode #bg-q{font-size:16px}
+  .editmode :is(.chips .chip,button.mini){min-height:40px}
+  .editmode .pf-jumps{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+  .editmode .pf-jumps a{font-size:14px;line-height:42px;color:var(--ink);text-decoration:none}
+  .editmode :is(input,[id^=bg-]){scroll-margin-block:55px}
+  .editmode .bg-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .editmode .bg-tablewrap{max-width:100%}
+  .editmode .bg-tile .v{font-size:25px}
+}
+@media(max-width:620px){
+  body.editmode>header::after{content:"";flex-basis:100%;order:1}
+  .editmode>header :is(a:not(.pf-brand),button:not(#btnTheme)){order:2}
+  .editmode>header #btnTheme{order:0}
+  .editmode>header .pf-brand svg{width:32px}
+  .editmode>header h1{font-size:18px}
+  .editmode>header .passcount{max-width:32vw}
+  .editmode .cl-lday{display:block}
+  .editmode .cl-lday .d{margin-bottom:10px}
+  .editmode .cl-lday .d small{display:inline;margin-left:8px}
+}

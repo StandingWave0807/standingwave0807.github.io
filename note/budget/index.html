@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/site.css?v=9">
 <link rel="stylesheet" href="/budget.css">
 <script src="/theme.js" defer></script>
 <script src="/dialog.js" defer></script>
@@ -16,7 +16,8 @@
 <script src="/sync.js" defer></script>
 <script src="/bills.js" defer></script>
 <script src="/budget.js" defer></script>
-<script src="/hdr.js" defer></script>
+<script src="/hdr.js?v=9" defer></script>
+<link rel="stylesheet" href="/desk.css?v=9">
 </head>
 <body class="bookmode editmode bgmode">
 <header>
@@ -25,7 +26,7 @@
   <span class="sp"></span>
   <span class="passcount" id="bg-status">未连接</span>
   <button class="mini" id="bg-mask" title="把金额打码，方便截图、共享屏幕（H）">打码</button>
-  <a href="/app/" title="手机上打开这个地址，加到主屏幕"><button class="mini" type="button">手机版</button></a>
+  <a href="/app/#money" title="打开随身页的账本"><button class="mini" type="button">手机版</button></a>
   <button class="mini" id="btnTheme">暗色</button>
   <a href="/note/calendar/" title="日历（数据只在本机）"><button class="mini" type="button">日程</button></a>
   <a href="/note/edit/"><button class="mini" type="button">编辑面板</button></a>
@@ -95,6 +96,9 @@
     </aside>
 
     <section class="bg-mid">
+      <nav class="pf-jumps" aria-label="账本快捷入口">
+        <a href="#bg-mon">切换月份</a><a href="#a-amt">＋ 记一笔</a><a href="#bg-txs">流水</a><a href="#bg-trend">趋势</a>
+      </nav>
       <div id="bg-tiles" class="bg-tiles"></div>
       <div id="bg-pace" class="bg-pace"></div>
 

@@ -15,12 +15,12 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=9">
 <script src="theme.js" defer></script>
 <script src="site.js" defer></script>
-<script src="filt.js" defer></script>
+<script src="filt.js?v=9" defer></script>
 <script src="editlink.js" defer></script>
-<script src="hdr.js" defer></script>
+<script src="hdr.js?v=9" defer></script>
 </head>
 <body class="bookmode">
 <header>
@@ -43,6 +43,7 @@
   </nav>
 
   <section class="mid">
+    <div class="pf-filter">
     <div class="tabs" id="filters">
       <span id="chip-thumb" aria-hidden="true"></span>
       <button class="chip" data-cat="all" aria-pressed="true">全部</button>
@@ -51,8 +52,12 @@
       <button class="chip" data-cat="math" aria-pressed="false">MATH</button>
       <button class="chip" data-cat="phy" aria-pressed="false">PHY</button>
     </div>
+      <label class="pf-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="note-search" placeholder="搜标题或摘要" aria-label="搜索笔记标题或摘要" autocomplete="off">
+      </label>
+    </div>
     <div class="pane prose">
-      <p>上课用的讲义、推完的证明、重写的草稿。链接指向 PDF 或仓库里的 Markdown，标题是草稿名，不是正式书名。</p>
+      <p>上课用的讲义、推完的证明、重写的草稿。</p>
       <table>
         <thead><tr><th>日期</th><th>学科</th><th>标题</th></tr></thead>
         <tbody id="items">
@@ -68,7 +73,7 @@
         <!-- bake:items:end -->
         </tbody>
       </table>
-      <p class="empty" id="note-empty" hidden>这一类下还没有条目。</p>
+      <p class="empty" id="note-empty" hidden>没有匹配的笔记，换个词或切到「全部」试试。</p>
       <p class="sr-only" id="note-status" aria-live="polite"></p>
     </div>
   </section>

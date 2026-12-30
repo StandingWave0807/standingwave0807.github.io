@@ -18,16 +18,23 @@ var SITE = window.SITE, reduce = SITE.reduce, spring = SITE.spring, readPx = SIT
   var items = [].slice.call(document.querySelectorAll("#items .item"));
   var count = document.getElementById("note-count");
   var status = document.getElementById("note-status");
+  var query = document.getElementById("note-search");
+  var empty = document.getElementById("note-empty");
+  var selected = "all";
+  var haystack = items.map(function (el) { return el.textContent.toLowerCase(); });
   function apply(cat, animate) {
+    selected = cat;
+    var term = query ? query.value.trim().toLowerCase() : "";
     var wasTop = new Map(), wasShown = new Map();
     items.forEach(function (el) { wasShown.set(el, !el.hidden); wasTop.set(el, el.getBoundingClientRect().top); });
     var shown = 0;
-    items.forEach(function (el) {
-      var on = cat === "all" || el.dataset.cat === cat;
+    items.forEach(function (el, index) {
+      var on = (cat === "all" || el.dataset.cat === cat) && haystack[index].includes(term);
       el.hidden = !on;
       if (on) shown++;
     });
     count.textContent = shown + " / " + items.length;
+    if (empty) empty.hidden = !!shown;
     status.textContent = "显示 " + shown + " 条";
     if (!animate || reduce) return;
     items.forEach(function (el) {
@@ -53,6 +60,7 @@ var SITE = window.SITE, reduce = SITE.reduce, spring = SITE.spring, readPx = SIT
       apply(c.dataset.cat, true);
     });
   });
+  if (query) query.addEventListener("input", function () { apply(selected, false); });
   placeChipPill(chips[0], false);
   apply("all", false);
 })();

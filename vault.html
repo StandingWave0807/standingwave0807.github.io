@@ -63,18 +63,22 @@ button:hover { border-color: var(--accent); }
 .note { font-size: .84rem; color: var(--faint); margin-top: 2.2rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .note code { font-family: var(--mono); }
 </style>
+<link rel="stylesheet" href="/paper.css?v=9">
+<script src="/theme.js"></script>
+<script src="/hdr.js?v=9" defer></script>
 </head>
-<body>
+<body class="pf-vault">
 
 <header>
   <div class="wrap bar">
-    <a class="brand" href="./">standingwave</a>
-    <a href="./">back to site</a>
+    <a class="brand" href="./" data-pf-home>phenolforever</a>
+    <a href="./">回首页</a>
+    <button id="btnTheme" type="button">暗色</button>
   </div>
 </header>
 
 <main class="wrap">
-  <h1>Private</h1>
+  <h1>私人手记</h1>
   <p class="hint">内容以 AES-256-GCM 加密存放在 <code>vault.dat</code>，口令只在你输入的那一刻存在于内存里。</p>
 
   <section id="gate">

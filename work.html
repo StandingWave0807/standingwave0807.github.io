@@ -15,10 +15,10 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=9">
 <script src="theme.js" defer></script>
 <script src="editlink.js" defer></script>
-<script src="hdr.js" defer></script>
+<script src="hdr.js?v=9" defer></script>
 </head>
 <body class="bookmode">
 <header>
@@ -42,11 +42,12 @@
 
   <section class="mid">
     <div class="tabs">
-      <div class="on">在写的</div>
+      <div class="on"><a href="#writing">在写的</a></div>
       <div><a href="#closed" style="color:inherit">停掉的</a></div>
     </div>
     <div class="pane prose">
-      <p>写出来还在维护的放在上面，停掉的放在下面。停掉的原因通常比进展更值得写。技术栈和状态都是草稿，点进去以仓库为准。</p>
+      <p>还在写的项目，和已经停下来的尝试。</p>
+      <h4 id="writing">在写的</h4>
       <table>
         <thead><tr><th>状态</th><th>名称</th><th>说明</th><th>栈</th></tr></thead>
         <tbody>
@@ -65,7 +66,7 @@
         </tbody>
       </table>
 
-      <blockquote>实验室的两个页面（C++ 与 Python）也是这里的作品，只是它们各自是一个自包含的 HTML，判题需要本机编译器，所以放在「实验室」那一组里。</blockquote>
+      <div class="pf-also"><h4>实验室</h4><a href="lab/cpp.html">C++ 实验室 <span>170 题 →</span></a><a href="lab/pylab.html">Python 生活实验室 <span>334 题 →</span></a></div>
     </div>
   </section>
 </div>
