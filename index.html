@@ -15,87 +15,105 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="home.css">
 <!--bake:schedule:start --><script id="baked-schedule" type="application/json">{"label": "新年", "target": "2027-01-01 00:00"}</script><!--bake:schedule:end -->
-<script src="theme.js" defer></script>
+<script src="theme.js"></script>
 <script src="editlink.js" defer></script>
 <script src="picker.js" defer></script>
-<script src="clock.js" defer></script>
+<script src="clock.js?v=8" defer></script>
+<script src="home.js" defer></script>
 </head>
-<body class="bookmode">
-<header>
-  <span class="chtag">phenolforever</span>
-  <h1>Drew. Pt. | School of Artificial Intelligence</h1>
-  <span class="sp"></span>
-  <button class="mini" id="btnTheme">暗色</button>
-</header>
-
-<div class="main">
-
-  <nav class="side">
-    <div class="grp">本页</div>
-    <a class="it on" href="./"><span class="bx">✓</span><span class="nm">首页</span><span class="st">★</span></a>
-    <a class="it" href="notes.html"><span class="bx"></span><span class="nm">笔记与文件</span><span class="st">★</span></a>
-    <a class="it" href="work.html"><span class="bx"></span><span class="nm">作品</span><span class="st">★</span></a>
-    <div class="grp">实验室<b>本地判题</b></div>
-    <a class="it" href="lab/cpp.html"><span class="bx"></span><span class="nm">C++ 实验室</span><span class="st">170 题</span></a>
-    <a class="it" href="lab/pylab.html"><span class="bx"></span><span class="nm">Python 生活实验室</span><span class="st">334 题</span></a>
-  </nav>
-
-  <section class="mid">
-    <div class="pane prose">
-      <div class="badges">
-        <span class="badge mono">StandingWave0807</span>
-        <span class="badge">方向：AI Infra &amp; AI4S</span>
-        <span class="badge">上海</span>
+<body>
+<div class="paper">
+  <header>
+    <a class="signature" href="./" aria-label="phenolforever 首页">
+      <svg class="chem" viewBox="0 -10 58 55" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M4 18 18 10 32 18 32 34 18 42 4 34Z M18 10V3 M32 18 39 14"/>
+          <circle cx="18" cy="26" r="9.15"/>
+          <g font-family="Georgia,serif" font-size="11" font-style="normal" font-weight="400" letter-spacing="0" fill="currentColor" stroke="none"><text x="13.8" y=".8">OH</text><text x="40" y="14">OH</text></g>
+        </svg>
+      <span>phenolforever</span>
+    </a>
+    <div class="where"><span id="clk-location">本地</span><time id="clk-time" class="digits" title="设备当地时间">--:--:--</time></div>
+    <button class="icon-action" type="button" id="btnTheme">暗色</button>
+  </header>
+  <main>
+      <div class="opening">
+        <div>
+          <h1>永远的邻苯二酚<span>。</span></h1>
+          <p>我是 <em>StandingWave0807</em>，关注 AI Infra 和 AI4S。</p>
+        </div>
+        <button class="standing" type="button" aria-label="切换驻波振型" id="pf-wave-btn">
+          <svg viewBox="0 0 310 108" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <g id="pf-ink"></g>
+            <path id="pf-signal" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/>
+            <g id="pf-nodes" fill="currentColor"></g>
+          </svg>
+          <span class="math" id="pf-formula">y = 2A sin(3πx/L) cos(ωt)</span>
+        </button>
       </div>
-      <h2 class="pt">Place for you</h2>
-      <p>笔记、项目、OJ</p>
-      <h4>此刻</h4>
-      <div class="clock">
-        <div class="now"><span class="t mono" id="clk-time">--:--:--</span><span class="d" id="clk-date">—</span><span class="d" id="clk-zone">UTC</span></div>
-        <div class="u wide"><b class="mono" id="tm-time">45:00</b><span id="tm-status">已停止</span></div>
-        <div class="u"><b class="mono" id="cd-d">–</b><span id="cd-label">新年</span></div>
-        <div class="u"><b class="mono" id="cd-h">--</b><span>时</span></div>
-        <div class="u"><b class="mono" id="cd-m">--</b><span>分</span></div>
-        <div class="u"><b class="mono" id="cd-s">--</b><span>秒</span></div>
+      <nav aria-label="目录">
+        <a class="chapter" href="notes.html">
+          <svg class="indexmark" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 24 19.6 7.4M6.7 20.3C5.6 12.3 13 5.9 24.8 3.1c.1 3.4-1 6.9-3.6 9.6l-5.6.9 3.4 1.6c-3.1 3.3-7.2 5.4-12.3 5.1Z"/></svg>
+          <span class="name">笔记与文件</span><span class="desc">CS · AI · Math · Phy</span><span class="goto" aria-hidden="true">→</span>
+        </a>
+        <a class="chapter" href="work.html">
+          <svg class="indexmark" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2.6 25 9 14 15.3 3 9Z M3.2 14l10.8 6.3L24.8 14M3.2 19l10.8 6.3L24.8 19"/></svg>
+          <span class="name">作品</span><span class="desc">FolderX · AINaive</span><span class="goto" aria-hidden="true">→</span>
+        </a>
+        <a class="chapter" href="lab/cpp.html">
+          <svg class="indexmark" viewBox="0 0 28 28" aria-hidden="true"><path d="m8.2 7.9-6 6.1 6 6.1M19.8 7.9l6 6.1-6 6.1M16.4 4.4 11.6 23.6"/></svg>
+          <span class="name">C++ 实验室</span><span class="desc">第 6–16 章<span class="count">170 题</span></span><span class="goto" aria-hidden="true">→</span>
+        </a>
+        <a class="chapter" href="lab/pylab.html">
+          <svg class="indexmark" viewBox="0 0 28 28" aria-hidden="true"><path d="m4.5 6 8.2 8-8.2 8M14.5 21.5h10"/></svg>
+          <span class="name">Python 生活实验室</span><span class="desc">第 1–17 章<span class="count">334 题</span></span><span class="goto" aria-hidden="true">→</span>
+        </a>
+      </nav>
+    <section class="tools" aria-label="时钟与训练">
+      <div class="training">
+        <button type="button" id="tm-start" aria-label="开始计时">
+          <svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><path class="play" d="M4 2.9Q4 1.7 5.1 2.3L16 8.4Q17 9 16 9.6L5.1 15.7Q4 16.3 4 15.1Z"/><path class="pause" d="M4 2h3v14H4zm7 0h3v14h-3z"/></svg>
+          <span id="tm-time" class="digits">45:00</span>
+        </button>
+        <button type="button" class="choose" aria-expanded="false" aria-controls="training-options"><span id="tm-status" aria-live="polite">限时训练</span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m3 5.5 4 4 4-4"/></svg></button>
+        <button type="button" class="icon-action" id="tm-reset" aria-label="重置计时"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.2 10a8 8 0 1 1 1.4 7"/></svg></button>
       </div>
-      <div class="cdbar">
-        <span class="grp">限时训练</span>
-        <button class="q" data-min="15">15 分</button>
-        <button class="q" data-min="30">30 分</button>
-        <button class="q" data-min="45">45 分</button>
-        <button class="q" data-min="60">60 分</button>
-        <button class="q" data-min="120">120 分</button>
-        <label class="set">自定义<input class="num" id="tm-min" inputmode="numeric" size="2" value="45">分<input class="num" id="tm-sec" inputmode="numeric" size="2" value="0">秒</label>
-        <button class="go" id="tm-start">开始</button>
-        <button class="q" id="tm-reset">重置</button>
-      </div>
-      <div class="cdbar">
-        <span class="grp">倒数日</span>
-        <label class="set">名称<input class="txt" id="cd-label-input" maxlength="12" size="6"></label>
-        <label class="set">目标<input class="txt wide" id="cd-input" placeholder="2027-01-01 00:00" autocomplete="off"></label>
-        <button class="pick" id="cd-pick" title="从日历选择">日历</button>
-        <button class="q" id="cd-newyear">到新年</button>
+      <button type="button" class="until choose" aria-expanded="false" aria-controls="countdown-options">
+        <span id="cd-label">新年</span>
+        <span class="digits countdown"><span id="cd-d">–</span> 天 <span><span id="cd-h">--</span>:</span><span><span id="cd-m">--</span>:</span><span><span id="cd-s">--</span></span></span>
         <span id="cd-done" hidden></span>
-        <a class="btnlink" href="https://time.is/" target="_blank" rel="noopener noreferrer">time.is 对时</a>
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="m3 5.5 4 4 4-4"/></svg>
+      </button>
+      <div class="options" id="training-options" hidden>
+        <div id="presets" aria-label="训练分钟数">
+          <button type="button" data-min="15">15</button><button type="button" data-min="30">30</button><button type="button" data-min="45">45</button><button type="button" data-min="60">60</button><button type="button" data-min="120">120</button> 分钟
+        </div>
+        <div>自定义 <input id="tm-min" aria-label="分钟" inputmode="numeric" size="3" value="45"> 分 <input id="tm-sec" aria-label="秒" inputmode="numeric" size="2" value="0"> 秒</div>
       </div>
-
-      <h4>入口</h4>
-      <a class="lab-link" href="notes.html">笔记与文件<span class="sub"> · CS / AI / Math / Phy</span><span class="arrow">→</span></a>
-      <a class="lab-link" href="work.html">作品<span class="sub"> · 在写的和停掉的</span><span class="arrow">→</span></a>
-      <a class="lab-link" href="lab/cpp.html">C++ 实验室<span class="sub"> · 第 6–16 章，170 题</span><span class="arrow">→</span></a>
-      <a class="lab-link" href="lab/pylab.html">Python 生活实验室<span class="sub"> · 第 1–17 章，334 题</span><span class="arrow">→</span></a>
-      <h4>判题</h4>
-      <p>「提交」调的是你自己机器上的编译器和解释器，两个实验室各一个包：整个解压、双击 <code>start.cmd</code>、回到浏览器就行。都只用标准库，只监听 127.0.0.1，你的代码不出这台机器；读题、讲义、参考解不需要它们。</p>
-      <p><a class="btnlink" href="lab/kit/cpplab-kit.zip" download>C++ 判题包 · 9 KB</a> <a class="btnlink" href="lab/kit-py/pylab-kit.zip" download>Python 判题包 · 27 MB（含 4145 组测试）</a></p>
-      <p>C++ 那页右上角还有一个「在线判题」开关，走 wandbox.org，不用装任何东西——代价是每个测试点单独编译、没有毫秒计时、代码要经过第三方。</p>
-      <h4>联系</h4>
-      <p><a class="btnlink" href="mailto:StandingWave0807@sjtu.edu.cn">StandingWave0807@sjtu.edu.cn</a> <a class="btnlink" href="https://github.com/StandingWave0807" target="_blank" rel="noopener noreferrer">github.com/StandingWave0807</a></p>
-      <blockquote>实验室的判分口径写在题面旁边：行尾空白和末尾空行不算差异，其余逐字符比对。没有内存限制，也没有沙箱——它是练习器，不是比赛。</blockquote>
+      <div class="options" id="countdown-options" hidden>
+        <label>名称 <input id="cd-label-input" maxlength="12" size="7"></label>
+        <label>目标 <input id="cd-input" placeholder="2027-01-01 00:00" autocomplete="off" size="16"></label>
+        <button type="button" id="cd-pick">日历</button><button type="button" id="cd-newyear">到新年</button>
+        <div class="clock-info"><span id="clk-date"></span> <span id="clk-zone"></span> · <a href="https://time.is/" target="_blank" rel="noopener noreferrer">time.is 对时</a></div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="mailto:StandingWave0807@sjtu.edu.cn" title="StandingWave0807@sjtu.edu.cn">写信</a>
+    <a href="https://github.com/StandingWave0807" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="/app/" id="pocket-link" hidden>邻苯随身页</a>
+    <button type="button" aria-expanded="false" aria-controls="kits">本地判题包</button>
+  </footer>
+  <section class="info" id="kits" aria-label="判题包下载" hidden>
+    <div class="downloads">
+      <a href="lab/kit/cpplab-kit.zip" download>C++ · 9 KB ↓</a>
+      <a href="lab/kit-py/pylab-kit.zip" download>Python · 27 MB ↓</a>
     </div>
+    <p>整个解压，双击 <code>start.cmd</code>，再回实验室提交。使用本机的编译器或解释器，只监听 127.0.0.1。Python 包含 4145 组测试。看题、读讲义和参考解不需要安装。</p>
+    <p>本地判题没有内存限制或沙箱，请只运行可信代码。判分时忽略行尾空白和末尾空行。C++ 也支持在线判题，代码会交给 wandbox.org，每个测试点单独编译，不提供毫秒计时。</p>
   </section>
-
+  <p class="byline">Drew. Pt. <span>·</span> School of Artificial Intelligence</p>
 </div>
 </body>
 </html>

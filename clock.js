@@ -8,6 +8,7 @@
   var clockEl = $("clk-time"), dateEl = $("clk-date"), zoneEl = $("clk-zone");
   if (!clockEl) return;
   var tz = -new Date().getTimezoneOffset() / 60;
+  if ($("clk-location") && tz === 8) $("clk-location").textContent = "上海";
   zoneEl.textContent = "UTC" + (tz >= 0 ? "+" : "") + (tz % 1 ? tz.toFixed(1) : tz);
 
   /* ---------------- 限时计时器 ---------------- */
@@ -31,8 +32,10 @@
   }
   function setRunning(on) {
     running = on;
-    $("tm-start").textContent = on ? "暂停" : "开始";
-    tStatus.textContent = on ? "计时中" : (remain > 0 ? "已暂停" : "已停止");
+    $("tm-start").classList.toggle("running", on);
+    $("tm-start").setAttribute("aria-label", on ? "暂停计时" : "开始计时");
+    if (!$("tm-start").contains(tDisp)) $("tm-start").textContent = on ? "暂停" : "开始";
+    tStatus.textContent = on ? "计时中" : (remain > 0 && remain < readInputs() ? "已暂停" : "限时训练");
   }
   function tickTimer() {
     if (!running) return;
@@ -64,11 +67,12 @@
   [tMin, tSec].forEach(function (el) {
     el.addEventListener("change", function () {
       if (running) return;
-      remain = readInputs(); paintTimer();
+      remain = readInputs(); setRunning(false); paintTimer();
       try { localStorage.setItem(KEY_T, String(remain)); } catch (e) {}
     });
   });
-  var savedT = +(localStorage.getItem(KEY_T) || 0);
+  var savedT = 0;
+  try { savedT = +(localStorage.getItem(KEY_T) || 0); } catch (e) {}
   remain = savedT > 0 ? savedT : 45 * 60000;
   tMin.value = Math.floor(remain / 60000);
   tSec.value = Math.round(remain / 1000) % 60;
@@ -188,6 +192,7 @@
     mEl.textContent = pad(Math.floor(abs / 6e4) % 60);
     sEl.textContent = pad(Math.floor(abs / 1e3) % 60);
     /* 过了就只报"过了多久"，时/分/秒继续走没有意义 */
+    if (doneEl.parentElement.classList.contains("until")) dEl.parentElement.hidden = over;
     hEl.parentElement.hidden = over;
     mEl.parentElement.hidden = over;
     sEl.parentElement.hidden = over;

@@ -95,6 +95,10 @@
       link.rel = 'noopener noreferrer';
       link.textContent = '打开 Canvas ↗';
       body.appendChild(link);
+      action('加入今天的待办', () => {
+        sheet.close();
+        document.dispatchEvent(new CustomEvent('study-todo'));
+      });
       return;
     }
     if (/^[0-9]{6}$/.test(route)) {

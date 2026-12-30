@@ -130,7 +130,22 @@
   function kget(k) { return idb("readonly", function (s) { return s.get(k); }); }
   function kset(k, v) { return idb("readwrite", function (s) { s.put(v, k); }); }
   function kdel(k) { return idb("readwrite", function (s) { s.delete(k); }); }
-  function kclear() { return idb("readwrite", function (s) { s.clear(); }); }
+  function kclear() {
+    // 在电脑页退出同步时，不能连带清除尚未加入同步的手机记录。
+    return idb("readwrite", function (s) {
+      var req = s.get("app:offline");
+      req.onsuccess = function () {
+        if (!req.result) { s.clear(); return; }
+        var keys = s.openKeyCursor();
+        keys.onsuccess = function () {
+          var cursor = keys.result;
+          if (!cursor) return;
+          if (cursor.key !== "dkey" && cursor.key !== "app:offline") s.delete(cursor.key);
+          cursor.continue();
+        };
+      };
+    });
+  }
 
   /* ------------------------------------------------------------ 加解密 */
   function derive(pass, salt, iter) {
@@ -246,8 +261,12 @@
     return kget("dkey").then(function (k) {
       if (k) return (S.dkey = k);
       return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]).then(function (k2) {
-        S.dkey = k2;
-        return kset("dkey", k2).then(function () { return k2; });
+        // 同一时刻打开两个页面时只生成一份持久密钥。
+        return idb("readwrite", function (s) {
+          var current = s.get("dkey");
+          current.onsuccess = function () { if (!current.result) s.put(k2, "dkey"); };
+          return current;
+        }).then(function (current) { return (S.dkey = current || k2); });
       });
     });
   }
@@ -259,12 +278,15 @@
       });
     });
   }
-  function getLocal(slot) {
+  function getLocal(slot, strict) {
     return kget(slot).then(function (v) {
       if (!v) return undefined;
       return deviceKey().then(function (k) {
         return crypto.subtle.decrypt({ name: "AES-GCM", iv: v.iv }, k, v.ct);
-      }).then(function (b) { return JSON.parse(dec.decode(b)); }).catch(function () { return undefined; });
+      }).then(function (b) { return JSON.parse(dec.decode(b)); }).catch(function (err) {
+        if (strict) throw err;
+        return undefined;
+      });
     });
   }
 
@@ -340,6 +362,7 @@
     /* 本机还什么都没记过（新设备）：第一次同步直接用远端那份，免得把远端删掉的默认分类又并回去 */
     st.isEmpty = h.isEmpty || function (d) {
       return !d || ((!d.tx || !d.tx.length) && (!d.events || !d.events.length) &&
+                    (!d.goals || !d.goals.length) && (!d.todos || !d.todos.length) &&
                     (!d.months || !Object.keys(d.months).length) && (!d.recurring || !d.recurring.length));
     };
     Promise.all([load(), getLocal("base:" + name), kget("sha:" + name)]).then(function (a) {
@@ -579,7 +602,7 @@
     attach: attach, kick: kick, setup: setup, forget: forget, dialog: dialog, badge: badge, onStatus: onStatus,
     ready: function () { return load().then(function () { return S.ready; }); },
     isReady: function () { return S.ready; },
-    putLocal: putLocal, getLocal: getLocal,
+    putLocal: putLocal, getLocal: getLocal, removeLocal: kdel, merge: merge3, equal: eq,
     syncNow: function (name) { var st = S.stores[name]; return st ? run(st) : Promise.resolve(); },
     _merge3: merge3, _eq: eq
   };

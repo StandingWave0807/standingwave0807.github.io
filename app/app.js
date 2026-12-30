@@ -1,6 +1,6 @@
-/* 手机 App：记账 / 预算 / 日程 / 设置。数据格式和电脑上的预算页、日程页完全一样，
+/* 手机 App：今天 / 记账 / 统计 / 预算 / 日程，右上角进入设置。
    电脑上能做的事这里都能做：按月分配、结余结转、固定收支、分类增删改排、趋势；日程的增删改、重复、提醒、分类。
-   本机只在 IndexedDB 里存一份加密副本（离线能看能记），联网就经 LabSync 和仓库里的 sync/*.dat 合并。
+   本机只在 IndexedDB 里存一份加密副本（离线能看能记），主动连接后才经 LabSync 和仓库里的 sync/*.dat 合并。
 
    快捷指令进来的入口（都只是打开一个网址）：
      /app/#ocr=<截图识别出的文字>      → 认出金额、商家，弹出确认（或开了「自动保存」就直接记）
@@ -8,6 +8,16 @@
      /app/#cal                            → 打开日程 */
 (function () {
   'use strict';
+
+  // 上一版可能还保存着没有「今天」的首页。只在启动前换一次页面，保留快捷指令参数。
+  if (!document.getElementById("v-today")) {
+    var fresh = new URL(location.href);
+    if (fresh.searchParams.get("v") !== "8") {
+      fresh.searchParams.set("v", "8");
+      location.replace(fresh.href);
+    }
+    return;
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var WD = "一二三四五六日";
@@ -20,9 +30,9 @@
                       ["study", "学习"], ["fun", "娱乐"], ["save", "存下来", true]];
   var SHORTCUT = "邻苯日程提醒";
   var PREF = "phenol-app-";
-  var TITLES = { money: "记账", stats: "统计", plan: "预算", cal: "日程", set: "设置" };
+  var TITLES = { today: "今天", money: "记账", stats: "统计", plan: "预算", cal: "日程", set: "设置" };
 
-  var S = { tab: "money", budget: null, cal: null, month: "", filter: null, q: "", searching: false,
+  var S = { tab: "today", local: true, tdraft: "", budget: null, cal: null, month: "", filter: null, q: "", searching: false,
             calMonth: "", sel: "", fold: false, started: false };
 
   /* ------------------------------------------------------------ 工具 */
@@ -156,11 +166,23 @@
     return d;
   }
 
-  /* 改了就：存本机加密副本 → 排一次同步 → 重画 */
+  // 未连接的记录单独保存。即使另一页登录了，也要本人确认才能合并。
+  var LOCAL = "app:offline", pending = Promise.resolve(), failed = new Set();
+  function saveCopy(name) {
+    var slot = S.local ? LOCAL : "local:" + name;
+    var data = S.local ? { budget: S.budget, calendar: S.cal } : name === "budget" ? S.budget : S.cal;
+    var snapshot = JSON.parse(JSON.stringify(data));
+    pending = pending.then(function () {
+      return LabSync.putLocal(slot, snapshot);
+    }).then(function () {
+      failed.delete(slot);
+    }, function () {
+      failed.add(slot);
+    }).then(function () { $("save-warning").hidden = !failed.size; });
+  }
   function changed(name) {
-    var d = name === "budget" ? S.budget : S.cal;
-    LabSync.putLocal("local:" + name, d).catch(function () {});
-    LabSync.kick(name, 1200);
+    saveCopy(name);
+    if (!S.local) LabSync.kick(name, 1200);
     render();
   }
 
@@ -204,9 +226,10 @@
   }
   function monthTx(mo) { return S.budget.tx.filter(function (t) { return t.d && t.d.slice(0, 7) === mo; }); }
   function allocOf(mo) { var x = S.budget.months[mo]; return (x && x.alloc) || {}; }
-  function spentBy(mo) {
+  function spentBy(mo, through) {
     var r = {}, inc = 0, out = 0;
     monthTx(mo).forEach(function (t) {
+      if (through && +t.d.slice(8) > through) return;
       if (t.kind === "in") { inc += t.amt; return; }
       out += t.amt;
       r[t.cat || ""] = (r[t.cat || ""] || 0) + t.amt;
@@ -320,7 +343,7 @@
     var list = monthTx(mo).filter(txMatches).sort(function (a, b) {
       return a.d !== b.d ? (a.d < b.d ? 1 : -1) : (b.ts || 0) - (a.ts || 0);
     });
-    h += '<div class="sec"><h2>流水 <span class="dim small" style="font-weight:400">' + list.length + " 笔</span></h2>" +
+    h += '<div class="sec" id="flow"><h2>流水 <span class="dim small" style="font-weight:400">' + list.length + " 笔</span></h2>" +
       '<button type="button" class="r" data-a="search">' + (S.searching ? "收起" : "搜索") + "</button></div>";
     if (S.searching) h += '<div class="search"><input type="search" id="q" placeholder="备注、分类、金额" value="' + esc(S.q) + '" enterkeyhint="search"></div>';
     if (S.filter !== null) {
@@ -417,7 +440,7 @@
         }
         return;
       }
-      if (c) { S.filter = S.filter === c.dataset.cat ? null : c.dataset.cat; render(); return; }
+      if (c) { S.filter = S.filter === c.dataset.cat ? null : c.dataset.cat; render(); $("flow").scrollIntoView(); return; }
       if (del) { removeTx(del.dataset.del); return; }
       if (it) {
         if (it.dataset.swiped) return;
@@ -1029,6 +1052,115 @@
       '<span class="bar" style="background:' + esc(it.color) + '"></span>' +
       '<div class="nm">' + esc(it.title) + (sub.length ? '<div class="sub">' + esc(sub.join(" · ")) + "</div>" : "") + "</div></div>";
   }
+  var wavePaths = "";
+  function landscape() {
+    if (!wavePaths) {
+      for (let k = 0; k < 18; k++) {
+        let d = "";
+        const u = k / 17;
+        for (let n = 0; n <= 100; n++) {
+          const x = n / 100, y = 59 + Math.sin(x * Math.PI) *
+            (Math.sin(3.9*x*Math.PI + 2.1*u - .4)*(9 + 14*u) + 6*Math.sin(7*x*Math.PI - u*3) + 4*u - 5);
+          d += (n ? "L" : "M") + (x*179+1).toFixed(1) + " " + y.toFixed(1);
+        }
+        const opacity = (k === 0 || k === 17) ? .95 : .2 + u*.27;
+        wavePaths += `<path d="${d}" opacity="${opacity}" stroke="currentColor" stroke-width="${k === 17 ? 1.3 : .8}"/>`;
+      }
+    }
+    const paths = wavePaths;
+   return `<svg class="waves" viewBox="0 0 181 93" aria-hidden="true" fill="none"><circle cx="124" cy="25" r="15" fill="var(--sun)"/>${matchMedia("(prefers-color-scheme: dark)").matches?'<circle cx="118" cy="20" r="13.5" fill="var(--bg)"/><path d="M73 16h5m-2.5-2.5v5m-27 8h4m-2-2v4m99 4h5m-2.5-2.5v5" stroke="currentColor"/>':'<path d="M46 20q4-1 6 3 2-4 6-4M70 9q3 0 5 3 2-4 6-4" stroke="currentColor"/>'}${paths}</svg>`
+  }
+  /* ------------------------------------------------------------ 今天 */
+  var BUILD = document.querySelector('meta[name="app-build"]').content;
+  async function checkUpdate() {
+    try {
+      var reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+      var r = await fetch("/app/?check=" + Date.now(), {cache:"no-store"});
+      if (!r.ok) throw new Error();
+      var meta = new DOMParser().parseFromString(await r.text(), "text/html").querySelector('meta[name="app-build"]');
+      if (!meta) throw new Error();
+      if (meta.content === BUILD) { toast("当前是最新版 · " + BUILD); return; }
+      if (await ask("有新版本，刷新会关闭还没保存的输入。", "刷新")) {
+        await pending;
+        if (!failed.size) location.reload();
+      }
+    } catch (_) { toast("没能检查更新，联网后再试"); }
+  }
+  function studyLinks() {
+    return '<div class="study-links"><button type="button" data-push-open>见微 · 课业通知 <span aria-hidden="true">›</span></button>' +
+      '<a href="https://oc.sjtu.edu.cn/" target="_blank" rel="noopener noreferrer">Canvas ↗</a></div>';
+  }
+  function renderToday() {
+    var t0 = today(), now = new Date(), hour = now.getHours(), min = hour * 60 + now.getMinutes();
+    var events = instances(t0, t0).filter(function (it) { return it.all || mins(it.f || it.t) >= min; });
+    var tasks = S.cal.todos.filter(function (t) { return !t.done && (!t.due || t.due <= t0); })
+      .sort(function (a, b) { return (a.due || "9999").localeCompare(b.due || "9999"); });
+    var greeting = hour < 5 ? "夜深了" : hour < 11 ? "早上好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
+    var summary = [events.length ? events.length + " 项日程" : "", tasks.length ? tasks.length + " 条待办" : ""].filter(Boolean).join("，");
+    var spend = monthTx(thisMonth()).filter(function (t) { return t.kind !== "in" && t.d === t0; })
+      .reduce(function (sum, t) { return sum + t.amt; }, 0);
+    $("v-today").innerHTML = `
+      <div class="morning">
+        <div><time datetime="${t0}">${now.getMonth()+1} 月 ${now.getDate()} 日　星期${WD[dow(t0)]}</time>
+          <h2>${greeting}<em>。</em></h2>
+          <p>${summary || "今天还没有安排"}</p>
+        </div>${landscape()}
+      </div>
+      <div class="day-grid">
+        <div class="docket">
+          <div class="day-label"><h3>今天</h3><button type="button" data-home="calendar">全部日程 →</button></div>
+          ${events.slice(0, 4).map(function (it) { return evRow(it, t0); }).join("")}
+          ${events.length > 4 ? '<button type="button" class="more" data-home="calendar">还有 ' + (events.length-4) + ' 项 →</button>' : ""}
+          <button type="button" class="plus" data-home="event"><span>＋</span>添加日程</button>
+          <div class="day-label"><h3>待办</h3><button type="button" data-home="tasks">全部待办 →</button></div>
+          ${tasks.slice(0, 5).map(todoRow).join("")}
+          <div class="tadd"><input type="text" id="today-new" aria-label="今天的待办" placeholder="今天要做什么？" maxlength="80" value="${esc(S.homeDraft || "")}" enterkeyhint="done">
+            <button type="button" data-a="tsave" aria-label="添加今天的待办">＋</button></div>
+        </div>
+        <div class="day-side">
+          ${studyLinks()}
+          <div class="day-label"><h3>今日支出</h3><button type="button" data-home="money">本月账本 →</button></div>
+          <div class="day-cost"><strong>${esc(fmt(spend))}</strong><button type="button" class="btn pri" data-home="tx">＋ 记一笔</button></div>
+        </div>
+      </div>`;
+  }
+  function bindToday() {
+    $("v-today").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-home]"), it = e.target.closest(".ev[data-id]");
+      if (it) {
+        var ev = S.cal.events.find(function (v) { return v.id === it.dataset.id; });
+        if (ev) evSheet(ev, it.dataset.d);
+      }
+      if (!b) return;
+      var action = b.dataset.home;
+      if (action === "tx") txSheet({ d: today() });
+      if (action === "event") evSheet(null, today());
+      if (action === "money") {
+        S.month = thisMonth(); S.filter = null; S.searching = false; S.q = "";
+        tabY.money = 0; go("money");
+      }
+      if (action === "calendar" || action === "tasks") {
+        S.sel = today(); S.calMonth = thisMonth(); tabY.cal = 0; go("cal");
+        if (action === "tasks") $("v-cal").querySelector(".agday").scrollIntoView({block:"start"});
+      }
+    });
+    document.addEventListener("study-todo", function () {
+      if (!S.started) { toast("请等待本机记录载入后重试"); return; }
+      var title = "核对 Canvas 提交回执";
+      var existing = S.cal.todos.find(function (t) { return !t.done && t.title === title && t.due === today(); });
+      if (!existing) {
+        S.cal.todos.push({id:"t" + uid(), title:title, due:today(), done:false, ts:Date.now()});
+        changed("calendar");
+      }
+      S.sel = today(); S.calMonth = thisMonth(); go("cal");
+      $("v-cal").querySelector(".agday").scrollIntoView({block:"start"});
+      toast(existing ? "今天已有这条待办" : "已加入今天的待办");
+    });
+    setInterval(function () {
+      if (S.started && !document.hidden && S.tab === "today" && !locked) render();
+    }, 60000);
+  }
   function renderCal() {
     var v = $("v-cal"), cm = S.calMonth, t0 = today();
     if (!S.sel) S.sel = t0;
@@ -1062,13 +1194,11 @@
     }
     h += '</div><button type="button" class="fold" data-a="fold">' + (S.fold ? "展开整月 ⌄" : "收起 ⌃") + "</button></div>";
 
-    var sel = all[S.sel] || [];
-    h += '<div class="agday"><b>' + esc(nice(S.sel)) + "</b><span>" + rel(S.sel) + "</span></div><div class=\"list\">";
-    h += sel.length ? sel.map(function (it) { return evRow(it, S.sel); }).join("") :
-      '<div class="empty">这天没有安排 · <button type="button" class="link" data-a="new" style="color:var(--fg);font-weight:600">加一个</button></div>';
-    h += "</div>";
-
-    h += todosHtml();
+    var sel = all[S.sel] || [], dueToday = S.cal.todos.filter(function (t) { return !t.done && t.due === S.sel; });
+    h += '<div class="agday"><b>' + esc(nice(S.sel)) + "</b><span>" + rel(S.sel) + '</span></div><div class="list">';
+    h += sel.map(function (it) { return evRow(it, S.sel); }).join("") + dueToday.map(todoRow).join("");
+    if (!sel.length && !dueToday.length) h += '<div class="empty">这天没有安排 · <button type="button" class="link" data-a="new">加一个</button></div>';
+    h += "</div>" + todosHtml() + studyLinks();
 
     var ahead = [];
     for (var j = 0; j < 7; j++) { var dd = add(t0, j); if (dd !== S.sel && all[dd] && all[dd].length) ahead.push(dd); }
@@ -1331,10 +1461,11 @@
     var base = location.origin + "/app/";
     var h = '<div class="sec" style="margin-top:6px"><h2>同步与通知</h2></div><div class="list">' +
       '<button type="button" class="cell tap push-link" data-push-open>课业通知<span class="chev" aria-hidden="true">›</span></button>' +
-      '<div class="cell"><div class="grow">账本</div><span class="dim small">' + esc(syncState.budget || "…") + "</span></div>" +
-      '<div class="cell"><div class="grow">日程</div><span class="dim small">' + esc(syncState.calendar || "…") + "</span></div>" +
-      '<div class="cell tap" data-a="now"><div class="grow">立即同步</div><span class="chev">›</span></div>' +
-      '<div class="cell tap" data-a="setup"><div class="grow">令牌 / 口令</div><span class="chev">›</span></div></div>';
+      (S.local ? '<button type="button" class="cell tap" data-a="setup"><span class="grow">连接同步<span class="sub">目前仅存本机，换设备或清理网站数据前请先同步。</span></span><span class="chev">›</span></button>' :
+        '<div class="cell"><div class="grow">账本</div><span class="dim small">' + esc(syncState.budget || "…") + "</span></div>" +
+        '<div class="cell"><div class="grow">日程</div><span class="dim small">' + esc(syncState.calendar || "…") + "</span></div>" +
+        '<div class="cell tap" data-a="now"><div class="grow">立即同步</div><span class="chev">›</span></div>' +
+        '<div class="cell tap" data-a="setup"><div class="grow">令牌 / 口令</div><span class="chev">›</span></div>') + "</div>";
     h += '<div class="sec"><h2>记账</h2></div><div class="list">' +
       swRow("autosave", "截图认出金额就直接记", "不弹确认，记完顶上有「改」可以修", pref("autosave") === "1") +
       '<label class="cell tap"><div class="grow"><div>导入支付宝 / 微信账单</div><div class="sub">csv 或 xlsx；记过的自动对上，不重复</div></div><span class="chev">›</span>' +
@@ -1377,8 +1508,9 @@
       '<p class="dim small">支付宝和微信的通知 iOS 不让快捷指令读，所以那两个只能靠①截图和月底导入账单。</p></details></div>';
     h += '<div class="sec"><h2>这台设备</h2></div><div class="list">' +
       '<div class="cell"><div class="grow"><div>加到主屏幕</div><div class="sub">Safari 底部「分享」→「添加到主屏幕」</div></div></div>' +
-      '<div class="cell tap" data-a="forget"><div class="grow" style="color:var(--bad)">忘掉这台设备</div></div></div>' +
-      '<p class="dim small" style="margin:14px 6px">数据格式和电脑上的预算页、日程页一样，两边随便改，联网后自动合并。同一条两边都改了的话，以本机为准。</p>';
+      '<button type="button" class="cell tap" data-a="update"><span class="grow">检查更新</span><span class="dim small">邻苯 · ' + BUILD + '</span></button>' +
+      (S.local ? "" : '<div class="cell tap" data-a="forget"><div class="grow" style="color:var(--bad)">忘掉这台设备</div></div>') + "</div>" +
+      (S.local ? "" : '<p class="dim small" style="margin:14px 6px">联网后自动合并账本和日程。同一条记录两边都改了时，以本机为准。</p>');
     $("v-set").innerHTML = h;
   }
   function csvCell(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -1418,7 +1550,8 @@
       if (!a) return;
       var act = a.dataset.a;
       if (act === "now") { LabSync.syncNow("budget"); LabSync.syncNow("calendar"); toast("同步中…", "", null, 1200); }
-      if (act === "setup") LabSync.dialog().then(function (ok) { if (ok === "forgot") location.reload(); });
+      if (act === "setup") connect();
+      if (act === "update") checkUpdate();
       if (act === "csv-month") exportCsv(false);
       if (act === "csv-all") exportCsv(true);
       if (act === "push") pushReminders();
@@ -1475,8 +1608,7 @@
   function handleHash() {
     var h = location.hash.slice(1);
     if (!h) return;
-    if (h === "cal") { go("cal"); clearHash(); return; }
-    if (h === "plan") { go("plan"); clearHash(); return; }
+    if (Object.prototype.hasOwnProperty.call(TITLES, h)) { clearHash(); go(h); return; }
     if (h === "add") { clearHash(); go("money"); txSheet({}); return; }
     if (h.indexOf("ocr=") === 0) {
       var text = "";
@@ -1537,31 +1669,30 @@
   }
   function renderStats() {
     var v = $("v-stats"), mo = S.month, lm = shiftMonth(mo, -1);
-    var cur0 = monthTx(mo), sp = spentBy(mo), spl = spentBy(lm), k = calc(mo);
-    var outs = cur0.filter(function (t) { return t.kind !== "in"; });
     var dim = daysIn(mo), upto = mo === thisMonth() ? new Date().getDate() : mo < thisMonth() ? dim : 0;
+    // 概览、分类和日均按同一截止日统计，避免拿半个月和上月整月比。
+    var through = mo === thisMonth() ? upto : 0;
+    var sp = spentBy(mo, through), spl = spentBy(lm, through);
+    var outs = monthTx(mo).filter(function (t) { return t.kind !== "in" && (!through || +t.d.slice(8) <= through); });
     var h = monSwitch(mo, "s");
-    /* 概览 */
-    var lastSame = 0;
-    if (mo === thisMonth()) monthTx(lm).forEach(function (t) { if (t.kind !== "in" && +t.d.slice(8) <= upto) lastSame += t.amt; });
     h += '<div class="tiles">' +
       '<div class="tile"><small>支出</small><div class="num">' + esc(fmt(sp.out)) + '</div><div class="s">' + outs.length + " 笔</div></div>" +
       '<div class="tile"><small>日均</small><div class="num">' + esc(fmt(upto ? Math.round(sp.out / upto) : 0)) + '</div><div class="s">' + (upto ? "按 " + upto + " 天算" : "&nbsp;") + "</div></div>" +
-      '<div class="tile"><small>' + (mo === thisMonth() ? "比上月同期" : "比上月") + '</small><div class="num ' + ((mo === thisMonth() ? lastSame : spl.out) && sp.out > (mo === thisMonth() ? lastSame : spl.out) ? "neg" : "") + '">' +
-        esc(pctTxt(sp.out, mo === thisMonth() ? lastSame : spl.out)) + '</div><div class="s">上月' + (mo === thisMonth() ? "同期 " : " ") + esc(fmt(mo === thisMonth() ? lastSame : spl.out)) + "</div></div>" +
+      '<div class="tile"><small>' + (mo === thisMonth() ? "比上月同期" : "比上月") + '</small><div class="num ' + (spl.out && sp.out > spl.out ? "neg" : "") + '">' +
+        esc(pctTxt(sp.out, spl.out)) + '</div><div class="s">上月' + (mo === thisMonth() ? "同期 " : " ") + esc(fmt(spl.out)) + "</div></div>" +
       '<div class="tile ' + (sp.income - sp.out < 0 ? "bad" : sp.income ? "ok" : "") + '"><small>结余率</small><div class="num">' + (sp.income ? Math.round((sp.income - sp.out) / sp.income * 100) + "%" : "—") +
         '</div><div class="s">' + (sp.income ? "收入 " + esc(fmt(sp.income)) : "这个月没记收入") + "</div></div></div>";
     if (!outs.length) { v.innerHTML = h + '<div class="list" style="margin-top:12px"><div class="empty">这个月还没有支出可统计</div></div>'; return; }
     /* 分类占比 */
     var parts = Object.keys(sp.cat).map(function (id) { return { id: id, v: sp.cat[id], last: spl.cat[id] || 0, col: catColor(id), name: id ? catName(id) : "未分类" }; })
       .sort(function (a, b) { return b.v - a.v; });
-    h += '<div class="sec"><h2>花在哪</h2></div><div class="card"><div class="donutw">' + donutSvg(parts, sp.out) +
+    h += '<div class="sec"><h2>花在哪</h2><span class="r">' + (through ? "比上月同期" : "比上月") + '</span></div><div class="card"><div class="donutw">' + donutSvg(parts, sp.out) +
       '<div class="dc"><small>共</small><b class="num">' + esc(short(sp.out)) + "</b></div></div>";
     h += '<div class="slist">' + parts.map(function (p) {
       var d = p.v - p.last;
       return '<div class="srow tap" data-scat="' + esc(p.id) + '"><i style="background:' + p.col + '"></i><span class="grow">' + esc(p.name) +
         ' <span class="dim small">' + Math.round(p.v / sp.out * 100) + "%</span></span>" +
-        '<span class="dim small num">' + (p.last ? (d > 0 ? "↑" : d < 0 ? "↓" : "") + esc(fmt(Math.abs(d))) : "上月没有") + "</span>" +
+        '<span class="dim small num">' + (p.last ? (d > 0 ? "↑" : d < 0 ? "↓" : "") + esc(fmt(Math.abs(d))) : through ? "同期没有" : "上月没有") + "</span>" +
         '<b class="num">' + esc(fmt(p.v)) + "</b></div>";
     }).join("") + "</div></div>";
     /* 每天 */
@@ -1569,20 +1700,26 @@
     for (i = 1; i <= dim; i++) days.push(0);
     outs.forEach(function (t) { days[+t.d.slice(8) - 1] += t.amt; });
     days.forEach(function (x) { max = Math.max(max, x); });
-    var avg = upto ? sp.out / upto : 0, W = 620, H = 200, top = 14, bot = 26, ch = H - top - bot, bw = W / dim;
-    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" class="daily" role="img" aria-label="每天支出">';
-    days.forEach(function (x, j) {
-      var hh = x / max * ch, d = mo + "-" + p2(j + 1), fut = mo === thisMonth() && j + 1 > upto;
-      svg += '<rect data-sday="' + d + '" x="' + (j * bw + bw * .18) + '" y="' + (top + ch - Math.max(hh, x ? 3 : 0)) + '" width="' + (bw * .64) + '" height="' + Math.max(hh, x ? 3 : 0) +
-        '" rx="3" class="' + (x > avg * 1.8 && avg ? "hi" : "") + (d === S.sday ? " on" : "") + '"></rect>' +
-        '<rect data-sday="' + d + '" x="' + (j * bw) + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"></rect>';
-      if (j === 0 || (j + 1) % 5 === 0) svg += '<text x="' + (j * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle"' + (fut ? ' opacity=".5"' : "") + ">" + (j + 1) + "</text>";
-    });
-    if (avg) { var ay = top + ch - avg / max * ch; svg += '<line class="avg" x1="0" x2="' + W + '" y1="' + ay + '" y2="' + ay + '"></line>'; }
-    svg += '<line class="ax" x1="0" x2="' + W + '" y1="' + (top + ch) + '" y2="' + (top + ch) + '"></line></svg>';
+    var avg = upto ? sp.out / upto : 0;
     var sd = S.sday && S.sday.slice(0, 7) === mo ? S.sday : "";
-    h += '<div class="sec"><h2>每天</h2><span class="r">虚线是日均</span></div><div class="card trend">' + svg +
-      '<div class="hint" id="sdayt">' + (sd ? esc(nice(sd)) + " 花了 " + esc(fmt(days[+sd.slice(8) - 1])) + ' · <button type="button" class="link" data-a="s-goday" style="color:var(--fg);font-weight:600;padding:0">看流水 ›</button>' : "点柱子看那天") + "</div></div>";
+    var focus = sd || (through ? today() : mo + "-01");
+    var first = Math.min(dim - 7, Math.max(0, +focus.slice(8) - 4));
+    var start = S.weekMonth === mo ? S.weekStart : first;
+    var range = days.slice(start, start + 7);
+    h += '<div class="sec"><h2>每天</h2><span class="r">虚线为日均 ' + esc(fmt(Math.round(avg))) + '</span></div>' +
+      '<div class="card trend"><div class="period"><button type="button" data-a="week-prev" aria-label="前七天"' + (!start ? " disabled" : "") + '>‹</button>' +
+      '<div class="month-strip" aria-hidden="true">' + days.map(function (x, j) {
+        return '<i class="' + (j >= start && j < start + 7 ? "on" : "") + '" style="height:' + Math.max(10, x / max * 100) + '%"></i>';
+      }).join("") + '</div><button type="button" data-a="week-next" aria-label="后七天"' + (start + 7 >= dim ? " disabled" : "") + '>›</button></div>' +
+      '<div class="daily" style="--level:' + (avg / max * 100) + 'px">' + range.map(function (x, j) {
+        var day = j + start + 1, d = mo + "-" + p2(day);
+        return '<button type="button" data-sday="' + d + '" aria-label="' + esc(nice(d) + " 支出 " + fmt(x)) +
+          '" aria-pressed="' + (d === sd) + '"' + (through && day > through ? " disabled" : "") + '><span><i class="' +
+          (x > avg * 1.8 && avg ? "hi" : "") + '" style="height:' + (x ? Math.max(3, x / max * 100) : 0) +
+          '%"></i></span>' + day + '</button>';
+      }).join("") + '</div><div class="hint" id="sdayt">' + (sd ? esc(nice(sd)) + " · " + esc(fmt(days[+sd.slice(8) - 1])) +
+        (days[+sd.slice(8) - 1] ? ' <button type="button" class="link" data-a="s-goday">看流水 ›</button>' : "") : "点日期看支出") + "</div></div>";
+    S.weekMonth = mo; S.weekStart = start;
     /* 星期几 */
     var wk = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
     for (i = 1; i <= upto; i++) wn[dow(mo + "-" + p2(i))]++;
@@ -1598,7 +1735,7 @@
       return '<div class="cell tap" data-stx="' + esc(t.id) + '">' + dot(t.cat, name) + '<div class="grow"><div>' + esc(t.note || name) + '</div><div class="sub">' + esc(nice(t.d)) + " · " + esc(name) + "</div></div>" +
         '<span class="num">' + esc(fmt(-t.amt)) + "</span></div>";
     }).join("") + "</div>";
-    var by = {};
+    var by = Object.create(null);
     outs.forEach(function (t) { var n = (t.note || "").trim(); if (!n) return; by[n] = by[n] || { n: n, c: 0, s: 0, cat: t.cat }; by[n].c++; by[n].s += t.amt; });
     var top5 = Object.keys(by).map(function (n) { return by[n]; }).filter(function (x) { return x.c > 1; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
     if (top5.length) {
@@ -1620,13 +1757,26 @@
         if (act === "s-prev") { S.month = shiftMonth(S.month, -1); render(); }
         if (act === "s-next") { S.month = shiftMonth(S.month, 1); render(); }
         if (act === "s-now") { S.month = thisMonth(); render(); }
-        if (act === "s-goday") { S.filter = null; S.q = ""; S.searching = false; var jd = S.sday; go("money"); setTimeout(function () { var el = $("day-" + jd); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60); }
+        if (act === "week-prev" || act === "week-next") {
+          S.weekStart = Math.min(daysIn(S.month) - 7, Math.max(0, S.weekStart + (act === "week-prev" ? -7 : 7)));
+          S.sday = "";
+          render();
+        }
+        if (act !== "s-goday") return;
+      }
+      if (sc || sn || a) {
+        S.filter = sc ? sc.dataset.scat : null;
+        S.q = sn ? sn.dataset.snote : ""; S.searching = !!sn;
+        go("money");
+        ((a && $("day-" + S.sday)) || $("flow")).scrollIntoView({block:"start"});
         return;
       }
-      if (sc) { S.filter = sc.dataset.scat; S.q = ""; S.searching = false; go("money"); return; }
-      if (sn) { S.filter = null; S.q = sn.dataset.snote; S.searching = true; go("money"); return; }
       if (st) { var t = S.budget.tx.filter(function (x) { return x.id === st.dataset.stx; })[0]; if (t) txSheet(t); return; }
-      if (sd) { S.sday = S.sday === sd.dataset.sday ? "" : sd.dataset.sday; haptic(1); renderStats(); }
+      if (sd) {
+        S.sday = S.sday === sd.dataset.sday ? "" : sd.dataset.sday;
+        haptic(1); renderStats();
+        $("sdayt").scrollIntoView({block:"nearest"});
+      }
     });
   }
 
@@ -1721,31 +1871,34 @@
   }
 
   /* ------------------------------------------------------------ 待办（存在日程 todos 里） */
+  function todoRow(t) {
+    var late = t.due && t.due < today() && !t.done;
+    return '<div class="todo' + (t.done ? " done" : "") + '" data-tid="' + esc(t.id) + '"><button type="button" class="ck" data-tck="' + esc(t.id) +
+      '" aria-label="' + (t.done ? "恢复" : "完成") + esc(t.title) + '"></button><div class="grow"><div>' + esc(t.title) + "</div>" +
+      (t.due && (t.due !== today() || S.tab === "cal") ? '<div class="sub' + (late ? " neg" : "") + '">' +
+        esc(nice(t.due)) + (late ? " · 已过期" : t.due === today() ? " · 今天" : "") + "</div>" : "") + "</div></div>";
+  }
   function todosHtml() {
-    var ts = S.cal.todos || [], t0 = today();
-    var open = ts.filter(function (t) { return !t.done; }).sort(function (a, b) {
-      return (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : (a.ts || 0) - (b.ts || 0);
+    var ts = S.cal.todos;
+    var open = ts.filter(function (t) { return !t.done && t.due !== S.sel; }).sort(function (a, b) {
+      return (a.due || "9999").localeCompare(b.due || "9999") || (a.ts || 0) - (b.ts || 0);
     });
     var done = ts.filter(function (t) { return t.done; }).sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
-    var h = '<div class="sec"><h2>待办 <span class="dim small" style="font-weight:400">' + open.length + "</span></h2>" +
+    var h = '<div class="sec" id="task-list"><h2>' + (ts.length > open.length + done.length ? "其他待办" : "待办") + ' <span class="dim small">' + open.length + "</span></h2>" +
       (done.length ? '<button type="button" class="r" data-a="tdone">' + (S.showDone ? "收起完成的" : "完成的 " + done.length) + "</button>" : "") + "</div>" +
-      '<div class="list"><div class="tadd"><input type="text" id="tnew" placeholder="加一条待办，回车" maxlength="80" enterkeyhint="done">' +
-      '<button type="button" class="btn sm" data-a="tdate">' + (S.tdue ? esc(rel(S.tdue) || S.tdue.slice(5)) : "日期") + "</button></div>";
-    open.concat(S.showDone ? done : []).forEach(function (t) {
-      var late = t.due && t.due < t0 && !t.done;
-      h += '<div class="todo' + (t.done ? " done" : "") + '" data-tid="' + esc(t.id) + '"><button type="button" class="ck" data-tck="' + esc(t.id) + '" aria-label="完成"></button>' +
-        '<div class="grow"><div>' + esc(t.title) + "</div>" + (t.due ? '<div class="sub' + (late ? " neg" : "") + '">' + esc(nice(t.due)) + (late ? " · 过期了" : t.due === t0 ? " · 今天" : "") + "</div>" : "") + "</div></div>";
-    });
-    if (!open.length && !S.showDone) h += '<div class="empty" style="padding:16px">没有待办，清爽</div>';
-    return h + "</div>";
+      '<div class="list"><div class="tadd"><input type="text" id="tnew" aria-label="待办内容" value="' + esc(S.tdraft) + '" placeholder="加一条待办" maxlength="80" enterkeyhint="done">' +
+      '<button type="button" class="btn sm" data-a="tdate">' + (S.tdue ? esc(rel(S.tdue) || S.tdue.slice(5)) : "日期") + '</button>' +
+      '<button type="button" data-a="tsave" aria-label="添加待办">＋</button></div>';
+    return h + open.concat(S.showDone ? done : []).map(todoRow).join("") + "</div>";
   }
-  function addTodo(title) {
-    title = (title || "").trim();
-    if (!title) return;
-    S.cal.todos.push({ id: "t" + uid(), title: title.slice(0, 80), due: S.tdue || "", done: false, ts: Date.now() });
-    S.tdue = "";
+  function addTodo(input) {
+    var title = input.value.trim(), home = input.id === "today-new";
+    if (!title) { input.focus(); return; }
+    S.cal.todos.push({ id: "t" + uid(), title: title.slice(0, 80), due: home ? today() : S.tdue || "", done: false, ts: Date.now() });
+    if (home) S.homeDraft = "";
+    else S.tdue = S.tdraft = "";
+    input.blur();
     changed("calendar");
-    setTimeout(function () { var i = $("tnew"); if (i) i.focus(); }, 30);
   }
   function todoSheet(t) {
     var m = sheet("<h3>待办" + closeBtn() + "</h3>" +
@@ -1758,22 +1911,32 @@
       if (!x) return;
       if (x.dataset.x === "close") { close(m); return; }
       if (x.dataset.x === "del") {
-        var i = S.cal.todos.indexOf(t); S.cal.todos.splice(i, 1); close(m); changed("calendar");
+        var i = S.cal.todos.findIndex(function (item) { return item.id === t.id; });
+        if (i < 0) { close(m); toast("这条待办已经删除"); return; }
+        S.cal.todos.splice(i, 1); close(m); changed("calendar");
         toast("删了「" + t.title + "」", "", { label: "撤销", run: function () { S.cal.todos.push(t); changed("calendar"); } }, 5000);
         return;
       }
       var ti = q("t-title").value.trim(), du = q("t-due").value;
       if (!ti) { toast("写点内容", "bad"); return; }
+      t = S.cal.todos.find(function (item) { return item.id === t.id; });
+      if (!t) { close(m); toast("这条待办已经删除"); return; }
       t.title = ti.slice(0, 80); t.due = validDate(du) ? du : "";
       close(m); changed("calendar");
     });
   }
   function bindTodos() {
-    var v = $("v-cal");
+    var v = $("app");
+    v.addEventListener("input", function (e) {
+      if (e.target.id === "tnew") S.tdraft = e.target.value;
+      if (e.target.id === "today-new") S.homeDraft = e.target.value;
+    });
     v.addEventListener("keydown", function (e) {
-      if (e.target.id === "tnew" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); var val = e.target.value; e.target.value = ""; addTodo(val); }
+      if (e.target.closest(".tadd input") && e.key === "Enter" && !e.isComposing) { e.preventDefault(); addTodo(e.target); }
     });
     v.addEventListener("click", function (e) {
+      var save = e.target.closest('[data-a="tsave"]');
+      if (save) { addTodo(save.parentNode.querySelector("input")); return; }
       var ck = e.target.closest("[data-tck]"), td = e.target.closest(".todo[data-tid]"), a = e.target.closest("[data-a]");
       if (a && a.dataset.a === "tdone") { S.showDone = !S.showDone; render(); return; }
       if (a && a.dataset.a === "tdate") {
@@ -1795,7 +1958,7 @@
         var row = ck.closest(".todo");
         if (row) row.classList.toggle("done", t.done);
         haptic(1);
-        setTimeout(function () { changed("calendar"); }, t.done ? 350 : 0);
+        changed("calendar");
         if (t.done) toast("完成「" + t.title + "」", "", { label: "撤销", run: function () { t.done = false; t.doneAt = 0; changed("calendar"); } }, 4000);
         return;
       }
@@ -1828,10 +1991,12 @@
     var same = S.tab === tab && S.started && S.shown;
     if (S.started && S.shown) tabY[S.tab] = window.scrollY;
     S.tab = tab; S.shown = true;
-    ["money", "stats", "plan", "cal", "set"].forEach(function (t) { $("v-" + t).hidden = t !== tab; });
+    Object.keys(TITLES).forEach(function (t) { $("v-" + t).hidden = t !== tab; });
     [].forEach.call($("tabs").children, function (b) { b.classList.toggle("on", b.dataset.v === tab); });
     $("title").textContent = TITLES[tab];
-    $("fab").hidden = tab === "set";
+    document.body.dataset.tab = tab;
+    document.title = "邻苯 · " + TITLES[tab];
+    $("fab").hidden = tab === "set" || tab === "today";
     $("fab").setAttribute("aria-label", tab === "cal" ? "新日程" : "记一笔");
     S.deferred = false;
     render();
@@ -1859,6 +2024,7 @@
       }
       return;
     }
+    if (S.tab === "today") renderToday();
     if (S.tab === "money") renderMoney();
     if (S.tab === "stats") renderStats();
     if (S.tab === "plan") renderPlan();
@@ -1866,10 +2032,11 @@
     if (S.tab === "set") renderSet();
   }
   function paintSync(name, state, msg) {
+    if (S.local) return;
     syncState[name] = msg;
     syncState["_" + name] = state;
     var st = [syncState._budget, syncState._calendar];
-    var cls = st.indexOf("bad") >= 0 ? "bad" : st.indexOf("busy") >= 0 ? "busy" : st.indexOf("off") >= 0 ? "" : st.indexOf("wait") >= 0 ? "" : "ok";
+    var cls = st.indexOf("bad") >= 0 ? "bad" : st.indexOf("busy") >= 0 ? "busy" : st.indexOf("off") >= 0 ? "" : st.indexOf("wait") >= 0 ? "" : st.every(function (s) { return s === "ok"; }) ? "ok" : "busy";
     var b = $("syncbtn");
     b.className = "sync " + cls;
     $("synctxt").textContent = cls === "bad" ? "同步出错" : cls === "busy" ? "同步中" : st.indexOf("wait") >= 0 ? "离线" :
@@ -1877,33 +2044,88 @@
     b.title = (syncState.budget || "") + " / " + (syncState.calendar || "");
     if (S.tab === "set" && S.started && !document.querySelector("#v-set :focus")) renderSet();
   }
-  function start() {
-    $("gate").hidden = true;
-    $("app").hidden = false;
-    $("tabs").hidden = false;
-    return Promise.all([LabSync.getLocal("local:budget"), LabSync.getLocal("local:calendar")]).then(function (a) {
-      S.budget = normB(a[0]);
-      S.cal = normC(a[1]);
-      S.month = thisMonth();
-      S.calMonth = thisMonth();
-      S.sel = today();
-      S.fold = pref("fold") === "1";
-      S.started = true;
-      LabSync.attach("budget", {
-        get: function () { return S.budget; },
-        set: function (d) { S.budget = normB(d); LabSync.putLocal("local:budget", S.budget); render(); },
-        normalize: normB,
-        isEmpty: function (d) { return !d || (!d.tx.length && !Object.keys(d.months).length && !d.recurring.length); }
-      });
-      LabSync.attach("calendar", {
-        get: function () { return S.cal; },
-        set: function (d) { S.cal = normC(d); LabSync.putLocal("local:calendar", S.cal); render(); },
-        normalize: normC,
-        isEmpty: function (d) { return !d || !d.events.length; }
-      });
-      go(location.hash === "#cal" ? "cal" : location.hash === "#plan" ? "plan" : location.hash === "#stats" ? "stats" : "money");
-      handleHash();
+  function emptyBudget(d) {
+    return !d || (!d.tx.length && !Object.keys(d.months).length && !d.recurring.length && !d.goals.length &&
+      d.currency === "¥" && LabSync.equal(d.categories, freshB().categories));
+  }
+  function emptyCalendar(d) {
+    return !d || (!d.events.length && !d.todos.length && !d.hide.length &&
+      LabSync.equal(d.cats, freshC().cats) && LabSync.equal(d.show, freshC().show));
+  }
+  function attachStores() {
+    S.local = false;
+    $("synctxt").textContent = "待同步";
+    $("syncbtn").title = "立即同步";
+    LabSync.attach("budget", {
+      get: function () { return S.budget; },
+      set: function (d) { S.budget = normB(d); saveCopy("budget"); render(); },
+      normalize: normB, isEmpty: emptyBudget
     });
+    LabSync.attach("calendar", {
+      get: function () { return S.cal; },
+      set: function (d) { S.cal = normC(d); saveCopy("calendar"); render(); },
+      normalize: normC, isEmpty: emptyCalendar
+    });
+  }
+  function connectedCopies() {
+    return Promise.all([LabSync.getLocal("local:budget", true), LabSync.getLocal("local:calendar", true)]);
+  }
+  async function connect() {
+    if (S.connecting) return;
+    S.connecting = true;
+    try {
+      if (!S.local) {
+        if (await LabSync.dialog() === "forgot") location.reload();
+        return;
+      }
+      var hasBudget = !emptyBudget(S.budget), hasCalendar = !emptyCalendar(S.cal);
+      if ((hasBudget || hasCalendar) && !await ask("把本机账本、日程和待办与同步记录合并，加密后上传到你的仓库？", "合并并连接")) return;
+      if (!LabSync.isReady() && await LabSync.dialog() !== true) return;
+      $("app").inert = true;
+      await pending;
+      var cached = await connectedCopies();
+      var budget = normB(hasBudget ? LabSync.merge(undefined, S.budget, cached[0]) : cached[0]);
+      var calendar = normC(hasCalendar ? LabSync.merge(undefined, S.cal, cached[1]) : cached[1]);
+      // 两份副本写入成功之后，才移除本机草稿。中途关闭后按 ID 重新合并即可。
+      await LabSync.putLocal("local:budget", budget);
+      await LabSync.putLocal("local:calendar", calendar);
+      await LabSync.removeLocal(LOCAL);
+      S.budget = budget;
+      S.cal = calendar;
+      failed.clear();
+      $("save-warning").hidden = true;
+      attachStores();
+      render();
+    } catch (err) {
+      toast("没能合并，仍在本机模式。请检查存储空间或刷新重试。", "bad");
+    } finally {
+      $("app").inert = false;
+      S.connecting = false;
+    }
+  }
+  async function start() {
+    var ready = await LabSync.ready();
+    var offline = await LabSync.getLocal(LOCAL, true);
+    S.local = !ready || !!offline;
+    var copies = S.local ? [offline && offline.budget, offline && offline.calendar] : await connectedCopies();
+    S.budget = normB(copies[0]);
+    S.cal = normC(copies[1]);
+    S.month = S.calMonth = thisMonth();
+    S.sel = today();
+    S.fold = pref("fold") === "1";
+    S.started = true;
+    pref("visited", "1");
+    $("app").hidden = $("tabs").hidden = false;
+    $("gate").hidden = true;
+    $("syncbtn").disabled = false;
+    $("settings").hidden = false;
+    if (S.local) {
+      $("synctxt").textContent = "仅本机";
+      $("syncbtn").title = "连接同步";
+    } else attachStores();
+    var tab = location.hash.slice(1);
+    if (Object.prototype.hasOwnProperty.call(TITLES, tab)) handleHash();
+    else { go("today"); handleHash(); }
   }
   function gate(msg) {
     $("gate").hidden = false;
@@ -1916,33 +2138,34 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (!window.LabSync || !window.Bills) { document.body.textContent = "脚本没加载全，刷新一下。"; return; }
     LabSync.onStatus(paintSync);
-    bindMoney(); bindStats(); bindPlan(); bindCal(); bindTodos(); bindSet();
+    bindToday(); bindMoney(); bindStats(); bindPlan(); bindCal(); bindTodos(); bindSet();
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-n],.seg button,.tabs button,.chip,.cal .gr button,.fab,.sheet .btn.pri,[data-x=save],.sw input");
       if (b) haptic(1);
     }, true);
     $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) go(b.dataset.v); });
-    $("fab").addEventListener("click", function () { if (S.tab === "cal") evSheet(null, S.sel || today()); else txSheet({}); });
+    $("fab").addEventListener("click", function () { if (S.tab === "cal") evSheet(null, S.sel || today()); else txSheet({d: today()}); });
+    $("settings").addEventListener("click", function () { go("set"); });
     $("syncbtn").addEventListener("click", function () {
-      if (!LabSync.isReady()) { LabSync.dialog().then(function (ok) { if (ok === true && !S.started) start(); }); return; }
+      if (S.local || !LabSync.isReady()) { connect(); return; }
       LabSync.syncNow("budget"); LabSync.syncNow("calendar");
     });
-    $("gatebtn").addEventListener("click", function () {
-      LabSync.dialog({ mandatory: true }).then(function (ok) { if (ok === true) start(); });
+    $("gatebtn").addEventListener("click", function () { location.reload(); });
+    $("save-warning").addEventListener("click", function () {
+      saveCopy("calendar");
+      if (!S.local) saveCopy("budget");
     });
     window.addEventListener("hashchange", function () { if (S.started) handleHash(); });
     /* 从后台切回来：过了零点要换「今天」，顺手同步一次 */
     document.addEventListener("visibilitychange", function () {
       if (document.hidden || !S.started) return;
-      if (LabSync.isReady()) { LabSync.syncNow("budget").catch(function () {}); LabSync.syncNow("calendar").catch(function () {}); }
+      if (!S.local && LabSync.isReady()) { LabSync.syncNow("budget").catch(function () {}); LabSync.syncNow("calendar").catch(function () {}); }
       render();
     });
     if (!window.isSecureContext) { gate("要用 https 打开（phenolforever.com/app/）。"); return; }
-    LabSync.ready().then(function (ok) {
-      if (ok) start();
-      else gate(location.hash.indexOf("ocr=") === 1 || location.hash.indexOf("add") === 1 ?
-                "截图已经带过来了，连上同步以后会接着记。" : "");
-    });
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js", { scope: "/app/" }).catch(function () {});
+    start().catch(function () { gate("无法读取本机副本。请保留网站数据，检查存储权限后重试。"); });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js", {
+      scope: "/app/", updateViaCache: "none"
+    }).catch(function () {});
   });
 })();

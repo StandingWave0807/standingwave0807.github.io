@@ -1,11 +1,13 @@
 /* 只缓存 App 外壳，好让没网时也能打开、看本机副本、记账（联网后再同步）。
    数据本身不经过这里：GitHub API 的请求一律直连，不缓存。
    改了外壳文件就把 VERSION 加一。 */
-var VERSION = "phenol-app-7";
+var VERSION = "phenol-app-8";
 var SHELL = ["/app/", "/app/app.css", "/app/app.js", "/app/notify.js", "/app/notify-keys.json", "/sync.js", "/bills.js", "/app/manifest.webmanifest", "/app/icon-180.png", "/favicon.svg"];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) {
+    return c.addAll(SHELL.map(function (path) { return new Request(path, {cache:"reload"}); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -18,12 +20,16 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   var path = u.pathname === "/app/index.html" ? "/app/" : u.pathname;
   if (SHELL.indexOf(path) < 0) return;
-  e.respondWith(fetch(e.request).then(function (r) {
-    if (r.ok) { var cp = r.clone(); caches.open(VERSION).then(function (c) { c.put(path, cp); }); }
-    return r;
-  }).catch(function () {
+  if (u.searchParams.has("check")) return;
+  function cached() {
     return caches.open(VERSION).then(function (c) { return c.match(path); }).then(function (r) { return r || Response.error(); });
-  }));
+  }
+  e.respondWith(fetch(e.request, {cache:"no-cache"}).then(function (r) {
+    if (!r.ok) return cached();
+    var cp = r.clone();
+    return caches.open(VERSION).then(function (c) { return c.put(path, cp); })
+      .catch(function () {}).then(function () { return r; });
+  }, cached));
 });
 
 /* 始终展示可见通知。只识别数量和验证码，拒绝来自载荷的任意文案、链接。 */

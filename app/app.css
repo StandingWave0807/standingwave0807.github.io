@@ -1,15 +1,17 @@
-/* 手机 App：卡片式，跟随系统深浅色。站点的黑白调子保留，分类用自己的颜色。 */
+/* 邻苯 · 随系统切换纸色和深色 */
 :root{
-  --bg:#f2f2f0;--card:#fff;--fg:#141414;--dim:#7a7a76;--faint:#b9b9b4;--line:#e4e4e0;--press:#ececea;
-  --acc:#141414;--acc-fg:#fff;
+  color-scheme:light dark;
+  --bg:#fbfaf6;--card:#f4f3ed;--fg:#1d2835;--dim:#616c78;--faint:#9ca4aa;--line:#d9dad6;--press:#e8e9e5;
+  --acc:#285b9e;--acc-fg:#fff;--sun:#eaa16a;
+  --serif:Georgia,"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;
   --ok:#1f7a3a;--okbg:#e6f3ea;--bad:#c0392b;--badbg:#fbeaea;--warn:#b26a00;--warnbg:#fff3df;
   --r:16px;--r2:11px;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
   --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root{
-  --bg:#000;--card:#1c1c1e;--fg:#f2f2f2;--dim:#98989d;--faint:#56565a;--line:#2c2c2e;--press:#2a2a2c;
-  --acc:#f2f2f2;--acc-fg:#000;
+  --bg:#15191e;--card:#20262d;--fg:#eeeae1;--dim:#a1acb7;--faint:#738191;--line:#353e48;--press:#2c343d;
+  --acc:#96bff1;--acc-fg:#142438;--sun:#f3d2a5;
   --ok:#5fd07f;--okbg:#14301d;--bad:#ff7b6e;--badbg:#3b1613;--warn:#f2b45a;--warnbg:#382810}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
@@ -283,13 +285,22 @@ button,.cell,.it,.cat,.tile,.ev{touch-action:manipulation}
 .srow i{width:10px;height:10px;border-radius:3px;flex:none}
 .srow b{min-width:76px;text-align:right;font-weight:650}
 .srow:active{background:var(--press)}
-.daily rect{fill:var(--acc);opacity:.85}
-.daily rect.hi{fill:var(--bad)}
-.daily rect.on{fill:var(--warn);opacity:1}
-.daily rect[fill=transparent]{fill:transparent;opacity:1}
-.daily text{font-size:18px;fill:var(--dim);font-family:var(--sans)}
-.daily .avg{stroke:var(--dim);stroke-width:2;stroke-dasharray:6 6}
-.daily .ax{stroke:var(--line);stroke-width:2}
+.period,.month-strip{display:flex;align-items:center;gap:10px}
+.period button,.daily button{padding:0;background:none;border:0;color:var(--acc)}
+.period button{width:44px;height:44px;font-size:25px}
+.period button:disabled,.daily button:disabled{color:var(--faint)}
+.month-strip{flex:1;align-items:end;height:27px;gap:2px}
+.month-strip i{flex:1;background:var(--faint);border-radius:2px}
+.month-strip i.on{background:var(--acc)}
+.daily{display:grid;grid-template-columns:repeat(7,1fr);margin:16px -6px 4px;position:relative}
+.daily:after{content:"";position:absolute;left:0;right:0;top:calc(108px - 1.08 * var(--level));border-top:1px dashed var(--dim);pointer-events:none}
+.daily button{font-size:14px;line-height:34px;color:var(--fg);border-radius:9px}
+.daily button[aria-pressed=true]{background:var(--press);font-weight:600;color:var(--acc)}
+.daily span{display:flex;justify-content:center;align-items:end;height:108px;border-bottom:1px solid var(--line)}
+.daily i{width:44%;background:var(--acc);border-radius:4px 4px 0 0}
+.daily .hi{background:var(--warn)}
+#sdayt{min-height:44px;display:flex;align-items:center;justify-content:center;gap:12px;scroll-margin-bottom:calc(82px + var(--bot))}
+#sdayt button{min-height:44px;color:var(--acc)}
 .wkb{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;gap:6px;height:118px}
 .wkb div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
 .wkb i{width:62%;background:var(--press);border-radius:6px 6px 2px 2px}
@@ -385,3 +396,88 @@ button,.cell,.it,.cat,.tile,.ev{touch-action:manipulation}
 #push-sheet output{font:600 28px var(--mono);letter-spacing:4px;display:block}
 #push-sheet textarea{background:var(--press);width:100%;border:0;font:13px var(--mono);padding:8px;overflow-wrap:anywhere}
 @media(min-width:640px){#push-sheet{margin:auto;border-radius:20px}}
+
+/* 主站和随身页共用的纸色、墨色与驻波蓝 */
+.wordmark,.settings{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--fg);gap:8px;text-decoration:none}
+.wordmark svg{width:36px;height:36px;color:var(--acc)}
+.wordmark i{font:italic 21px/1 Georgia,"Times New Roman",serif;letter-spacing:-.6px}
+body:not([data-tab="today"]) .wordmark i,[data-tab="today"] .top h1{display:none}
+[data-tab="today"] .wordmark{margin-right:auto}
+.settings{border:0;background:none;width:44px;padding:0;margin-right:-8px}
+.settings svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;fill:none}
+[data-tab="set"] .settings,.tabs button.on{color:var(--acc)}
+.top,.tabs{margin:auto;max-width:656px}
+.top{padding-inline:21px;gap:8px}
+.top h1{font:600 21px/1.4 var(--serif)}
+.sync{background:none;min-height:44px;padding:0 3px;white-space:nowrap}
+.tabs{background:color-mix(in srgb,var(--bg) 93%,transparent)}
+.tabs button{font-size:12px}
+.fab{right:max(18px,calc(50vw - 304px))}
+#save-warning{display:block;position:sticky;top:calc(var(--top) + 52px);z-index:18;width:100%;background:var(--badbg);color:var(--bad);padding:12px;border:0}
+button.cell{width:100%;border:0;background:none;text-align:left}
+.cell .sub{display:block}
+.agday,#flow,#task-list,.day{scroll-margin-top:calc(var(--top) + 64px)}
+.ev .nm,.todo .grow,.cell .grow{overflow-wrap:anywhere}
+.tadd input{flex:1;min-width:0}
+.tadd button[data-a="tsave"]{color:var(--acc);font-size:23px;font-weight:500;background:none;border:0;padding:0;width:44px;height:44px;flex:none}
+.tadd .btn{min-height:40px;padding-inline:10px}
+.todo .ck:before{position:absolute;inset:-11px;content:""}
+#v-today{padding:0 23px 20px}
+.morning{display:flex;align-items:center;justify-content:space-between;padding:32px 0 26px}
+.morning time{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.morning h2{font:600 clamp(30px,9.4vw,43px)/1.22 var(--serif);letter-spacing:-.035em;margin:8px 0 12px;white-space:nowrap}
+.morning em{font-style:normal;color:var(--acc)}
+.morning p{font-size:14px;color:var(--dim);margin:0}
+.waves{width:48%;max-width:240px;min-width:0;color:var(--acc)}
+.day-grid{display:grid;gap:23px;grid-template-columns:minmax(0,1fr)}
+.day-label,.day-cost,.study-links{display:flex;align-items:center;justify-content:space-between}
+.day-label,.study-links{border-top:1px solid var(--line);padding:8px 0 2px}
+.day-label h3{font:600 19px/1.4 var(--serif);margin:0}
+.day-label button,.plus,.more,.study-links :is(button,a){font:500 14px/1.5 var(--sans);padding:0;background:none;color:var(--acc);border:0;min-height:44px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.day-label button{font-size:13px}
+.plus span{font-size:22px}
+.plus{font-size:16px;margin:-3px 0 15px;gap:6px}
+.docket :is(.ev,.todo){padding:9px 0}
+.docket :is(.ev,.todo):before{left:0}
+.docket .tadd{padding:0;margin-right:-10px}
+.docket .tadd input{min-height:44px;padding:4px 0;background:none}
+.docket .tadd input:focus{outline:0}
+.docket .tadd:focus-within{box-shadow:0 1px var(--acc)}
+.study-links{padding:10px 0}
+.study-links button{font:600 17px/1.4 var(--serif);color:var(--fg)}
+.study-links span{color:var(--acc);font:22px Georgia,serif}
+#v-cal .study-links{margin:16px 4px 0;padding-right:65px}
+#v-cal,#v-money,#v-stats,#v-plan{padding-bottom:84px}
+@media(max-width:359px){
+  #v-cal .study-links{padding-right:0}
+  .srow{gap:6px;font-size:13px;padding:11px 8px}
+  .srow b{min-width:54px}
+  .srow .small{font-size:11px}
+  .mon{gap:0}
+}
+.day-cost{padding:2px 0 14px}
+.day-cost strong{font:500 30px/1.2 Georgia,serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.day-cost .btn{min-height:44px;padding:9px 19px;border-radius:24px;white-space:nowrap}
+@media(min-width:800px){
+  [data-tab="today"] .top,#v-today{max-width:900px}
+  .morning{padding:60px 0 46px}
+  .morning h2{font-size:54px;margin:15px 0}
+  .morning time,.morning p{font-size:16px}
+  .waves{max-width:340px}
+  .day-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:70px}
+  .day-label h3,.study-links button{font-size:21px}
+  .day-label,.study-links{padding-top:15px}
+  .study-links{padding-bottom:22px}
+  .plus{margin-bottom:22px}
+}
+@media(max-width:359px){
+  #v-today,.top{padding-inline:16px}
+  .morning{padding:15px 0 20px}
+  .wordmark i{font-size:18px}
+  .day-grid{gap:15px}
+  .day-label{padding-top:4px}
+  .plus{margin-bottom:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
