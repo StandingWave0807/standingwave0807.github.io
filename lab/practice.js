@@ -8,7 +8,7 @@
   index.className = 'pf-index';
   index.innerHTML =
     '<div class="pf-bookhead"><strong>' + (py ? 'Python' : 'C++') + ' 实验室</strong>' +
-    '<a href="' + (py ? 'cpp.html' : 'pylab.html') + '">' + (py ? 'C++' : 'Python') + ' ↗</a></div>' +
+    '<a href="' + (py ? 'cpp.html' : 'pylab.html') + '?v=10">' + (py ? 'C++' : 'Python') + ' ↗</a></div>' +
     '<div class="pf-search"><input type="search" aria-label="搜索章节、题名或题号" placeholder="搜章节、题名、题号" autocomplete="off">' +
     '<button type="button" title="定位正在看的题或讲义">当前</button></div>' +
     '<p class="pf-empty" hidden>没有找到，试试章节名。</p>';
@@ -117,4 +117,5 @@
   tabs.addEventListener('keydown',keyboard);
   show('read');
   body.classList.add('pf-ready');
+  if (!small.matches) reveal();
 })();

@@ -197,10 +197,8 @@ a.btnlink:active{transform:scale(.97)}
 a.ed-entry.dim{border-style:dashed;color:var(--dim)}
 .cdbar .q{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:12.5px;font-weight:700;padding:3px 9px;cursor:pointer}
 .cdbar .q:hover{background:var(--hover)}
-/* 全站不出现裸超链接 */
+/* 正文链接沿用所在行的字号，由 paper.css 处理颜色和悬停反馈。 */
 a{color:inherit;text-decoration:none}
-.prose td a,.prose li a{display:inline-block;border:1.5px solid var(--line);padding:0 8px;font-size:14px;line-height:1.55}
-.prose td a:hover,.prose li a:hover{background:var(--hover);border-color:var(--fg)}
 /* 计时器与倒数日控件 */
 .clock .u.wide{min-width:120px;flex:1 1 120px}
 #tm-time.low{color:var(--bad)}
