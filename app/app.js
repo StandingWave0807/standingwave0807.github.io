@@ -1042,8 +1042,8 @@
     var h = "";
     var due = reminderPayload(), sent = pref("remsig");
     if (due.items.length && sent !== due.sig) {
-      h += '<div class="banner" style="margin:0 0 10px"><span class="grow">🔔 有 ' + due.items.length + " 个提醒还没推到 iPhone</span>" +
-        '<button class="btn sm pri" type="button" data-a="push">推送</button></div>';
+      h += '<div class="banner" style="margin:0 0 10px"><span class="grow">🔔 有 ' + due.items.length + " 个日程提醒可导出到提醒事项</span>" +
+        '<button class="btn sm pri" type="button" data-a="push">导出</button></div>';
     }
     h += '<div class="mon" style="justify-content:space-between"><button type="button" data-a="c-prev" aria-label="上个月">‹</button><b>' + monLabel(cm) + "</b>" +
       '<button type="button" data-a="c-next" aria-label="下个月">›</button><span class="grow"></span>' +
@@ -1329,7 +1329,8 @@
   }
   function renderSet() {
     var base = location.origin + "/app/";
-    var h = '<div class="sec" style="margin-top:6px"><h2>同步</h2></div><div class="list">' +
+    var h = '<div class="sec" style="margin-top:6px"><h2>同步与通知</h2></div><div class="list">' +
+      '<button type="button" class="cell tap push-link" data-push-open>课业通知<span class="chev" aria-hidden="true">›</span></button>' +
       '<div class="cell"><div class="grow">账本</div><span class="dim small">' + esc(syncState.budget || "…") + "</span></div>" +
       '<div class="cell"><div class="grow">日程</div><span class="dim small">' + esc(syncState.calendar || "…") + "</span></div>" +
       '<div class="cell tap" data-a="now"><div class="grow">立即同步</div><span class="chev">›</span></div>' +
@@ -1342,7 +1343,7 @@
       '<div class="cell tap" data-a="csv-all"><div class="grow">导出全部流水</div><span class="chev">›</span></div>' +
       '<div class="cell"><div class="grow">货币符号</div><input type="text" id="currency" maxlength="4" value="' + esc(cur()) + '" style="width:70px;text-align:center;min-height:36px;padding:6px"></div></div>';
     h += '<div class="sec"><h2>日程</h2></div><div class="list">' +
-      '<div class="cell tap" data-a="push"><div class="grow"><div>把提醒推到「提醒事项」</div><div class="sub">接下来 30 天带提醒的日程，要先建好快捷指令②</div></div><span class="chev">›</span></div>' +
+      '<div class="cell tap" data-a="push"><div class="grow"><div>导出到「提醒事项」</div><div class="sub">接下来 30 天带提醒的日程，要先建好快捷指令②</div></div><span class="chev">›</span></div>' +
       '<div class="cell tap" data-a="ccats"><div class="grow">日程分类</div><span class="chev">›</span></div></div>';
     h += '<div class="sec"><h2>快捷指令</h2></div><div class="guide">' +
       "<details><summary>① 付完款轻点手机背面记一笔</summary><ol>" +
@@ -1366,8 +1367,8 @@
       "· <span class=\"k\">获取词典值</span> 键 <span class=\"k\">at</span>（词典：重复项目），再接 <span class=\"k\">从输入中获取日期</span>；<br>" +
       "· <span class=\"k\">获取词典值</span> 键 <span class=\"k\">title</span>，和键 <span class=\"k\">notes</span>；<br>" +
       "· <span class=\"k\">添加新提醒事项</span>：标题选 title，列表选「日程」，展开后「提醒我」开、日期选上面得到的日期，备注选 notes。</li>" +
-      "<li>回到这里，日程页顶上出现「推送」时点一下就行。</li></ol>" +
-      '<p class="dim small">提醒事项到点会在锁屏弹出，Apple Watch 也会震。电脑上加的日程，下次打开手机 App 点「推送」就会补上。</p></details>' +
+      "<li>回到日程页点「导出」，新建日程时也可以点「推到提醒事项」。</li></ol>" +
+      '<p class="dim small">日程通过快捷指令写进提醒事项。导出后请到提醒事项核对。课业通知可以在设置里单独开启。</p></details>' +
       "<details><summary>③ Apple Pay 刷卡自动记（可选）</summary><ol>" +
       "<li>快捷指令 → 自动化 → 新建 → <span class=\"k\">交易</span>，选你的卡，选「立即运行」。</li>" +
       "<li>添加 <span class=\"k\">文本</span>，填下面这串，在 amt= 后插入「快捷指令输入」的「金额」，note= 后插入「商家」：</li></ol>" +
@@ -1423,7 +1424,7 @@
       if (act === "push") pushReminders();
       if (act === "ccats") calCatsSheet();
       if (act === "forget") {
-        ask("清除这台设备上的令牌、密钥和离线副本？仓库里的数据不受影响。", "清除", true).then(function (y) {
+        ask("清除这台设备上的同步令牌、密钥和离线副本？仓库里的数据不受影响，课业通知需要单独取消。", "清除", true).then(function (y) {
           if (y) LabSync.forget().then(function () { location.reload(); });
         });
       }

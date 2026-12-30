@@ -366,3 +366,22 @@ button,.cell,.it,.cat,.tile,.ev{touch-action:manipulation}
 .pick{gap:8px}
 .pick .ico{width:30px;height:30px;border-radius:10px}
 .pick .ico svg{width:17px;height:17px;stroke-width:2}
+
+/* 课业通知也可单独使用 */
+.push-link,#push-sheet button:not(.btn){background:none;border:0;min-height:46px}
+.push-link{display:flex;justify-content:space-between;width:100%;align-items:center}
+.gate .push-link{justify-content:center;gap:8px;margin-top:14px;font-weight:600}
+.gate .push-link span{color:var(--dim);font-size:21px}
+#push-sheet{width:min(100%,520px);max-width:100%;max-height:90dvh;margin:auto auto 0;background:var(--card);color:var(--fg);border:none;border-radius:20px 20px 0 0;padding:10px 20px calc(var(--bot) + 20px);overscroll-behavior:contain}
+#push-sheet::backdrop{background:rgb(0 0 0 / .4)}
+#push-sheet header{display:flex;align-items:center;justify-content:space-between}
+#push-title{margin:0;color:var(--fg);font-size:19px}
+#push-close{width:46px;margin-right:-12px;font-size:24px}
+#push-sheet p{margin:10px 0 16px;line-height:1.7}
+#push-sheet .dim{font-size:14px;color:color-mix(in srgb,var(--dim) 75%,var(--fg))}
+#push-sheet .btn{min-height:46px;margin:5px 0}
+#push-sheet .danger{color:var(--bad);padding:0}
+#push-sheet a{color:inherit;display:inline-block;padding-block:10px}
+#push-sheet output{font:600 28px var(--mono);letter-spacing:4px;display:block}
+#push-sheet textarea{background:var(--press);width:100%;border:0;font:13px var(--mono);padding:8px;overflow-wrap:anywhere}
+@media(min-width:640px){#push-sheet{margin:auto;border-radius:20px}}

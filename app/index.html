@@ -19,6 +19,7 @@
 <script src="/sync.js" defer></script>
 <script src="/bills.js" defer></script>
 <script src="/app/app.js" defer></script>
+<script src="/app/notify.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -28,11 +29,12 @@
 
 <div id="gate" class="gate" hidden>
   <div class="gate-mark">邻</div>
-  <h2>先连上同步</h2>
+  <h2>同步账本和日程</h2>
   <p>账本和日程加密后存在你的仓库里。这台设备第一次用，要填一次 GitHub 令牌和同步口令，之后会记住。</p>
   <p class="dim small">电脑上已经设过口令的话，选「这台设备加入」，口令填同一个。</p>
   <button class="btn pri wide" id="gatebtn" type="button">连接</button>
   <p class="dim small" id="gatemsg"></p>
+  <button type="button" data-push-open class="push-link">只接收课业通知 <span aria-hidden="true">›</span></button>
 </div>
 
 <main id="app" hidden>
@@ -54,5 +56,9 @@
 </nav>
 <div class="toast" id="toast" hidden></div>
 <noscript>要开 JavaScript。</noscript>
+<dialog id="push-sheet" aria-labelledby="push-title">
+  <header><h2 id="push-title">课业通知</h2><button type="button" aria-label="关闭" id="push-close">×</button></header>
+  <section id="push-body" aria-live="polite"></section>
+</dialog>
 </body>
 </html>
